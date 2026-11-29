@@ -46,7 +46,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               _buildHeroImage(),
               const SizedBox(height: 24),
               Text(
-                'Good food.\nCloser than you think.',
+                'Good farm.\nCloser than you think.',
                 style: AppTextStyles.h1,
               ),
               const SizedBox(height: 8),
