@@ -21,7 +21,7 @@ class WelcomeScreen extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           Image.asset(
-            'assets/images/login_banner.jpg',
+            'assets/images/welcome_bg.png',
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => Container(color: AppColors.primaryDark),
           ),
@@ -47,10 +47,9 @@ class WelcomeScreen extends StatelessWidget {
                   Row(
                     children: [
                       Image.asset(
-                        'assets/images/doko_logo.png',
+                        'assets/images/logo.png',
                         height: 30,
                         width: 30,
-                        color: Colors.white,
                         errorBuilder: (_, __, ___) => const Icon(Icons.eco, color: Colors.white, size: 30),
                       ),
                       const SizedBox(width: 8),
