@@ -33,7 +33,9 @@ class _IncomingOrder {
 /// app (Section 1.9, Functional Requirements): a standing order has a
 /// nightly cut-off, so an unanswered order directly costs a sale.
 class IncomingOrdersScreen extends StatefulWidget {
-  const IncomingOrdersScreen({super.key});
+  final bool showBackButton;
+
+  const IncomingOrdersScreen({super.key, this.showBackButton = true});
 
   @override
   State<IncomingOrdersScreen> createState() => _IncomingOrdersScreenState();
@@ -66,7 +68,8 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
               padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
               child: Row(
                 children: [
-                  IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
+                  if (widget.showBackButton)
+                    IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
                   Text(AppStrings.incomingOrders, style: AppTextStyles.h2),
                 ],
               ),

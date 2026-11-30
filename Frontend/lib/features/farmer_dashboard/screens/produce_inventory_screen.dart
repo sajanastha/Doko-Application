@@ -12,7 +12,9 @@ import '../../marketplace/models/produce_model.dart';
 /// since a farmer's own listing and a shop owner's view of that same
 /// listing are the same underlying data, just shown differently.
 class ProduceInventoryScreen extends StatefulWidget {
-  const ProduceInventoryScreen({super.key});
+  final bool showBackButton;
+
+  const ProduceInventoryScreen({super.key, this.showBackButton = true});
 
   @override
   State<ProduceInventoryScreen> createState() => _ProduceInventoryScreenState();
@@ -45,7 +47,8 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
               padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
               child: Row(
                 children: [
-                  IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
+                  if (widget.showBackButton)
+                    IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
                   Text(AppStrings.myProduce, style: AppTextStyles.h2),
                 ],
               ),

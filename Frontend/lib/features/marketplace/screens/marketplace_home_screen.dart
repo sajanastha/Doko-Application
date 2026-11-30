@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/widgets/animated_bottom_nav.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../models/produce_model.dart';
 import '../models/farm_model.dart';
 import '../widgets/produce_card.dart';
@@ -8,47 +10,74 @@ import '../widgets/farm_card.dart';
 import 'browse_screen.dart';
 import 'produce_detail_screen.dart';
 
-/// Shop owner's main dashboard/home screen.
-///
-/// Layout decision: rather than one long undifferentiated feed, the
-/// screen is split into two distinct horizontally-scrolling sections —
-/// "Fresh produce for you" first, then "Farms near you" below it on the
-/// same vertical scroll. A shop owner's first instinct is "what can I
-/// order right now", so produce leads; farms (a slower, relationship-
-/// building action — following, calling, browsing a profile) comes
-/// second. Each row scrolls independently left/right, and each section's
-/// "View all" opens the full Browse screen pre-set to that tab.
-class MarketplaceHomeScreen extends StatelessWidget {
+class MarketplaceHomeScreen extends StatefulWidget {
   const MarketplaceHomeScreen({super.key});
+
+  @override
+  State<MarketplaceHomeScreen> createState() => _MarketplaceHomeScreenState();
+}
+
+class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
+  int _currentIndex = 0;
+
+  final List<Widget> _screens = [
+    const _MarketplaceHomeContent(),
+    const BrowseScreen(initialTabIndex: 1),
+    const _BusinessOrdersScreen(),
+    const _BusinessAccountScreen(),
+  ];
+
+  final List<BottomNavItem> _navItems = [
+    BottomNavItem.simple(icon: Icons.storefront_outlined, label: 'Browse'),
+    BottomNavItem.simple(icon: Icons.eco_outlined, label: 'Farmers'),
+    BottomNavItem.simple(icon: Icons.receipt_long_outlined, label: 'Orders'),
+    BottomNavItem.simple(icon: Icons.person_outline, label: 'Account'),
+  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 16),
-              _buildSearchBar(context),
-              const SizedBox(height: 20),
-              _buildSurplusBanner(context),
-              const SizedBox(height: 20),
-              _buildSectionHeader(context, 'Fresh produce for you', const BrowseScreen(initialTabIndex: 0)),
-              const SizedBox(height: 12),
-              _buildProduceRow(context),
-              const SizedBox(height: 28),
-              _buildSectionHeader(context, 'Farms near you', const BrowseScreen(initialTabIndex: 1)),
-              const SizedBox(height: 12),
-              _buildFarmsRow(),
-              const SizedBox(height: 24),
-            ],
-          ),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
+      ),
+      bottomNavigationBar: AnimatedBottomNav(
+        currentIndex: _currentIndex,
+        onTap: (index) => setState(() => _currentIndex = index),
+        items: _navItems,
+      ),
+    );
+  }
+}
+
+class _MarketplaceHomeContent extends StatelessWidget {
+  const _MarketplaceHomeContent();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(),
+            const SizedBox(height: 16),
+            _buildSearchBar(context),
+            const SizedBox(height: 20),
+            _buildSurplusBanner(context),
+            const SizedBox(height: 20),
+            _buildSectionHeader(context, 'Fresh produce for you', const BrowseScreen(initialTabIndex: 0)),
+            const SizedBox(height: 12),
+            _buildProduceRow(context),
+            const SizedBox(height: 28),
+            _buildSectionHeader(context, 'Farms near you', const BrowseScreen(initialTabIndex: 1)),
+            const SizedBox(height: 12),
+            _buildFarmsRow(),
+            const SizedBox(height: 24),
+          ],
         ),
       ),
-      bottomNavigationBar: _buildBottomNav(),
     );
   }
 
@@ -117,9 +146,6 @@ class MarketplaceHomeScreen extends StatelessWidget {
     );
   }
 
-  /// A small, deliberately understated promo strip — not a big flashy
-  /// banner, since a daily-use B2B tool should read as calm, not like a
-  /// consumer shopping app chasing impulse clicks.
   Widget _buildSurplusBanner(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -136,7 +162,7 @@ class MarketplaceHomeScreen extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                '3 surplus deals today — up to 20% off bulk orders',
+                '3 surplus deals today \u2014 up to 20% off bulk orders',
                 style: AppTextStyles.bodySmall.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
               ),
             ),
@@ -199,20 +225,409 @@ class MarketplaceHomeScreen extends StatelessWidget {
       ),
     );
   }
+}
 
-  /// Cosmetic for now — wire up real IndexedStack navigation once the
-  /// Orders and Account screens exist.
-  Widget _buildBottomNav() {
-    return BottomNavigationBar(
-      currentIndex: 0,
-      type: BottomNavigationBarType.fixed,
-      onTap: (_) {},
-      items: const [
-        BottomNavigationBarItem(icon: Icon(Icons.storefront_outlined), label: 'Browse'),
-        BottomNavigationBarItem(icon: Icon(Icons.eco_outlined), label: 'Farmers'),
-        BottomNavigationBarItem(icon: Icon(Icons.receipt_long_outlined), label: 'Orders'),
-        BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Account'),
-      ],
+class _BusinessOrdersScreen extends StatelessWidget {
+  const _BusinessOrdersScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Row(
+                children: [
+                  Text('My Orders', style: AppTextStyles.h2),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.filter_list_outlined),
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: DefaultTabController(
+                length: 4,
+                child: Column(
+                  children: [
+                    TabBar(
+                      isScrollable: true,
+                      tabAlignment: TabAlignment.start,
+                      labelColor: AppColors.primaryDark,
+                      unselectedLabelColor: AppColors.textSecondary,
+                      indicatorColor: AppColors.primaryDark,
+                      indicatorWeight: 3,
+                      labelStyle: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w600),
+                      unselectedLabelStyle: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w500),
+                      tabs: const [
+                        Tab(text: 'All'),
+                        Tab(text: 'Pending'),
+                        Tab(text: 'Confirmed'),
+                        Tab(text: 'History'),
+                      ],
+                    ),
+                    Expanded(
+                      child: TabBarView(
+                        children: [
+                          _buildOrdersList(context, [
+                            _OrderData('Fresh tomatoes', 'Maya\'s Organic Farm', '20 kg', 'Rs 1,200', 'Confirmed', BadgeType.success, 'Delivering tomorrow'),
+                            _OrderData('Cauliflower', 'Sunrise Farm', '30 kg', 'Rs 2,100', 'Pending', BadgeType.info, 'Awaiting confirmation'),
+                            _OrderData('Spinach', 'Green Valley Farm', '15 kg', 'Rs 900', 'Confirmed', BadgeType.success, 'Delivered today'),
+                          ]),
+                          _buildOrdersList(context, [
+                            _OrderData('Cauliflower', 'Sunrise Farm', '30 kg', 'Rs 2,100', 'Pending', BadgeType.info, 'Awaiting confirmation'),
+                          ]),
+                          _buildOrdersList(context, [
+                            _OrderData('Fresh tomatoes', 'Maya\'s Organic Farm', '20 kg', 'Rs 1,200', 'Confirmed', BadgeType.success, 'Delivering tomorrow'),
+                            _OrderData('Spinach', 'Green Valley Farm', '15 kg', 'Rs 900', 'Confirmed', BadgeType.success, 'Delivered today'),
+                          ]),
+                          _buildOrdersList(context, [
+                            _OrderData('Carrots', 'Hillside Farm', '25 kg', 'Rs 1,500', 'Completed', BadgeType.success, 'Delivered Oct 25'),
+                            _OrderData('Potatoes', 'River Farm', '50 kg', 'Rs 3,000', 'Completed', BadgeType.success, 'Delivered Oct 20'),
+                          ]),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrdersList(BuildContext context, List<_OrderData> orders) {
+    if (orders.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.receipt_long_outlined, size: 64, color: AppColors.textSecondary.withOpacity(0.5)),
+            const SizedBox(height: 16),
+            Text('No orders yet', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+            const SizedBox(height: 8),
+            Text('Orders you place will appear here', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+          ],
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      itemCount: orders.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (context, i) => _buildOrderCard(orders[i]),
+    );
+  }
+
+  Widget _buildOrderCard(_OrderData order) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border, width: 0.6),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(order.produce, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                    Text('${order.farm} \u00b7 ${order.quantity}', style: AppTextStyles.caption),
+                  ],
+                ),
+              ),
+              StatusBadge(label: order.status, type: order.badgeType),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text(order.price, style: AppTextStyles.price.copyWith(fontSize: 16)),
+              const Spacer(),
+              Text(order.deliveryInfo, style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {},
+                  icon: const Icon(Icons.visibility_outlined, size: 16),
+                  label: const Text('View Details'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryDark,
+                    side: const BorderSide(color: AppColors.primaryDark),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () {},
+                  icon: const Icon(Icons.message_outlined, size: 16),
+                  label: const Text('Chat'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryDark,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrderData {
+  final String produce;
+  final String farm;
+  final String quantity;
+  final String price;
+  final String status;
+  final BadgeType badgeType;
+  final String deliveryInfo;
+
+  _OrderData(this.produce, this.farm, this.quantity, this.price, this.status, this.badgeType, this.deliveryInfo);
+}
+
+class _BusinessAccountScreen extends StatelessWidget {
+  const _BusinessAccountScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text('Account', style: AppTextStyles.h2),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.settings_outlined),
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              _buildShopProfile(),
+              const SizedBox(height: 24),
+              _buildSectionTitle('Shop Information'),
+              const SizedBox(height: 12),
+              _buildShopDetails(),
+              const SizedBox(height: 24),
+              _buildSectionTitle('Preferences'),
+              const SizedBox(height: 12),
+              _buildPreferences(),
+              const SizedBox(height: 24),
+              _buildSectionTitle('Notifications'),
+              const SizedBox(height: 12),
+              _buildNotifications(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShopProfile() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border, width: 0.6),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 40,
+            backgroundColor: AppColors.primaryLight.withOpacity(0.2),
+            child: Icon(Icons.storefront_outlined, size: 40, color: AppColors.primaryDark),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Asha Fresh Mart', style: AppTextStyles.h3),
+                const SizedBox(height: 4),
+                Text('Lalitpur, Kathmandu Valley', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _buildStatChip('4.8', Icons.star_outline, AppColors.warning),
+                    const SizedBox(width: 8),
+                    _buildStatChip('Verified', Icons.verified_outlined, AppColors.success),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: Icon(Icons.edit_outlined, color: AppColors.textSecondary),
+            onPressed: () {},
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatChip(String value, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 4),
+          Text(value, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(title, style: AppTextStyles.h3);
+  }
+
+  Widget _buildShopDetails() {
+    final details = [
+      ('Shop Name', 'Asha Fresh Mart'),
+      ('Owner', 'Asha Sharma'),
+      ('Phone', '+977 98XXXXXXXX'),
+      ('Email', 'asha@freshmart.com'),
+      ('Address', 'Lalitpur, Kathmandu Valley'),
+      ('Business Type', 'Grocery / Fresh Produce'),
+      ('Operating Hours', '6:00 AM \u2013 9:00 PM'),
+    ];
+
+    return Column(
+      children: details.map((detail) => _buildDetailRow(detail.$1, detail.$2)).toList(),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+          ),
+          Text(value, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPreferences() {
+    final prefs = [
+      ('Push Notifications', true, 'Receive order updates and promotions'),
+      ('Email Updates', true, 'Weekly market insights and deals'),
+      ('Surplus Alerts', true, 'Get notified of nearby surplus deals'),
+      ('Auto-reorder', false, 'Automatically reorder frequent items'),
+    ];
+
+    return Column(
+      children: prefs.map((pref) => _buildPreferenceRow(pref.$1, pref.$2, pref.$3)).toList(),
+    );
+  }
+
+  Widget _buildPreferenceRow(String title, bool value, String subtitle) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border, width: 0.6),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                Text(subtitle, style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: (_) {},
+            activeColor: AppColors.primaryDark,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotifications() {
+    final notifications = [
+      'New order received from Maya\'s Organic Farm',
+      'Surplus deal: 20% off tomatoes at Green Valley Farm',
+      'Your order #1234 has been confirmed',
+      'Weekly market report is ready',
+    ];
+
+    return Column(
+      children: notifications.map((n) => _buildNotificationItem(n)).toList(),
+    );
+  }
+
+  Widget _buildNotificationItem(String text) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border, width: 0.6),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.primaryLight.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.notifications_outlined, color: AppColors.primaryDark, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(text, style: AppTextStyles.bodySmall),
+          ),
+        ],
+      ),
     );
   }
 }

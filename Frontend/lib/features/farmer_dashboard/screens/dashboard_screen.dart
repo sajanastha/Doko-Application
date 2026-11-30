@@ -1,66 +1,85 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/widgets/animated_bottom_nav.dart';
 import '../widgets/stat_card.dart';
 import 'incoming_orders_screen.dart';
 import 'produce_inventory_screen.dart';
 
-/// Farmer's main dashboard.
-///
-/// Section order is deliberate, not decorative — top to bottom follows
-/// urgency, not vanity:
-///   1. Greeting + notifications
-///   2. "Orders need your response" alert — the single most
-///      time-sensitive item on this screen. A shop owner's standing
-///      order has a nightly cut-off (Section 1.5); an unanswered order
-///      directly costs the farmer a sale, so this sits above even the
-///      sales stats.
-///   3. This week's stats — overview numbers, useful but not actionable
-///      right now, so they come after the thing that actually needs a tap.
-///   4. "Ready for tomorrow" — tomorrow's confirmed deliveries, i.e. what
-///      needs physical preparation today.
-///   5. "Your produce" — inventory management, lower urgency than orders
-///      or tomorrow's prep, but still a frequent daily task.
-///   6. Latest farm update — the social/engagement feature (status
-///      posts followers see), placed last since it affects relationship-
-///      building, not today's operations.
-class FarmerDashboardScreen extends StatelessWidget {
+class FarmerDashboardScreen extends StatefulWidget {
   const FarmerDashboardScreen({super.key});
+
+  @override
+  State<FarmerDashboardScreen> createState() => _FarmerDashboardScreenState();
+}
+
+class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
+  int _currentIndex = 0;
+
+  final List<Widget> _screens = [
+    const _FarmerHomeContent(),
+    const ProduceInventoryScreen(showBackButton: false),
+    const IncomingOrdersScreen(showBackButton: false),
+    const _MyFarmScreen(),
+  ];
+
+  final List<BottomNavItem> _navItems = [
+    BottomNavItem.simple(icon: Icons.home_outlined, label: 'Home'),
+    BottomNavItem.simple(icon: Icons.eco_outlined, label: 'Produce'),
+    BottomNavItem.simple(icon: Icons.receipt_long_outlined, label: 'Orders'),
+    BottomNavItem.simple(icon: Icons.person_outline, label: 'My Farm'),
+  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 16),
-              _buildOrdersAlertBanner(context),
-              const SizedBox(height: 20),
-              _buildSectionTitle('This week'),
-              const SizedBox(height: 10),
-              _buildStatsRow(),
-              const SizedBox(height: 24),
-              _buildSectionHeader(context, 'Ready for tomorrow', 'View order', const IncomingOrdersScreen()),
-              const SizedBox(height: 10),
-              _buildReadyForTomorrowCard(),
-              const SizedBox(height: 24),
-              _buildSectionHeader(context, 'Your produce', 'View all', const ProduceInventoryScreen()),
-              const SizedBox(height: 10),
-              _buildProduceRow(),
-              const SizedBox(height: 24),
-              _buildSectionHeader(context, 'Latest farm update', 'All updates', null),
-              const SizedBox(height: 10),
-              _buildFarmUpdateCard(),
-              const SizedBox(height: 24),
-            ],
-          ),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
+      ),
+      bottomNavigationBar: AnimatedBottomNav(
+        currentIndex: _currentIndex,
+        onTap: (index) => setState(() => _currentIndex = index),
+        items: _navItems,
+      ),
+    );
+  }
+}
+
+class _FarmerHomeContent extends StatelessWidget {
+  const _FarmerHomeContent();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(),
+            const SizedBox(height: 16),
+            _buildOrdersAlertBanner(context),
+            const SizedBox(height: 20),
+            _buildSectionTitle('This week'),
+            const SizedBox(height: 10),
+            _buildStatsRow(),
+            const SizedBox(height: 24),
+            _buildSectionHeader(context, 'Ready for tomorrow', 'View order', const IncomingOrdersScreen()),
+            const SizedBox(height: 10),
+            _buildReadyForTomorrowCard(),
+            const SizedBox(height: 24),
+            _buildSectionHeader(context, 'Your produce', 'View all', const ProduceInventoryScreen()),
+            const SizedBox(height: 10),
+            _buildProduceRow(),
+            const SizedBox(height: 24),
+            _buildSectionHeader(context, 'Latest farm update', 'All updates', null),
+            const SizedBox(height: 10),
+            _buildFarmUpdateCard(),
+            const SizedBox(height: 24),
+          ],
         ),
       ),
-      bottomNavigationBar: _buildBottomNav(),
     );
   }
 
@@ -100,8 +119,6 @@ class FarmerDashboardScreen extends StatelessWidget {
     );
   }
 
-  /// The highest-priority element on the screen, placed directly under
-  /// the greeting — see the class-level comment for the reasoning.
   Widget _buildOrdersAlertBanner(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -219,7 +236,7 @@ class FarmerDashboardScreen extends StatelessWidget {
             const SizedBox(height: 6),
             Text('20 kg tomatoes + 10 bunches spinach', style: AppTextStyles.bodySmall),
             const SizedBox(height: 4),
-            Text('Deliver: Fri 30 Oct · 7–9 am', style: AppTextStyles.caption),
+            Text('Deliver: Fri 30 Oct \u00b7 7\u20139 am', style: AppTextStyles.caption),
             const SizedBox(height: 10),
             Align(
               alignment: Alignment.centerLeft,
@@ -232,8 +249,6 @@ class FarmerDashboardScreen extends StatelessWidget {
   }
 
   Widget _buildProduceRow() {
-    // Placeholder tiles — swap for real ProduceModel data wired to the
-    // farmer's own listings once the inventory feature is connected.
     final items = ['Fresh tomatoes', 'Local spinach', 'White radish', 'Cauliflower'];
     return SizedBox(
       height: 100,
@@ -296,18 +311,189 @@ class FarmerDashboardScreen extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildBottomNav() {
-    return BottomNavigationBar(
-      currentIndex: 0,
-      type: BottomNavigationBarType.fixed,
-      onTap: (_) {},
-      items: const [
-        BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Home'),
-        BottomNavigationBarItem(icon: Icon(Icons.eco_outlined), label: 'Produce'),
-        BottomNavigationBarItem(icon: Icon(Icons.receipt_long_outlined), label: 'Orders'),
-        BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'My Farm'),
-      ],
+class _MyFarmScreen extends StatelessWidget {
+  const _MyFarmScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                  Text('My Farm', style: AppTextStyles.h2),
+                ],
+              ),
+              const SizedBox(height: 24),
+              _buildFarmProfile(),
+              const SizedBox(height: 24),
+              _buildSectionTitle('Farm Details'),
+              const SizedBox(height: 12),
+              _buildFarmDetails(),
+              const SizedBox(height: 24),
+              _buildSectionTitle('Certifications'),
+              const SizedBox(height: 12),
+              _buildCertifications(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFarmProfile() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border, width: 0.6),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 40,
+            backgroundColor: AppColors.primaryLight.withOpacity(0.2),
+            child: Icon(Icons.agriculture_outlined, size: 40, color: AppColors.primaryDark),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Maya\'s Organic Farm', style: AppTextStyles.h3),
+                const SizedBox(height: 4),
+                Text('Lalitpur, Kathmandu Valley', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _buildStatChip('4.9', Icons.star_outline, AppColors.warning),
+                    const SizedBox(width: 8),
+                    _buildStatChip('126', Icons.people_outline, AppColors.primaryDark),
+                    const SizedBox(width: 8),
+                    _buildStatChip('Verified', Icons.verified_outlined, AppColors.success),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatChip(String value, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 4),
+          Text(value, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(title, style: AppTextStyles.h3);
+  }
+
+  Widget _buildFarmDetails() {
+    final details = [
+      ('Farm Size', '2.5 hectares'),
+      ('Established', '2018'),
+      ('Farming Type', 'Organic'),
+      ('Water Source', 'Natural spring + rainwater harvesting'),
+      ('Soil Type', 'Loamy, pH 6.5'),
+    ];
+
+    return Column(
+      children: details.map((detail) => _buildDetailRow(detail.$1, detail.$2)).toList(),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+          ),
+          Text(value, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCertifications() {
+    final certs = [
+      ('Organic Certified', 'NOC Nepal', 'Valid until Dec 2025'),
+      ('Good Agricultural Practices', 'FAO', 'Valid until Mar 2026'),
+      ('Fair Trade', 'WFTO', 'Valid until Jun 2026'),
+    ];
+
+    return Column(
+      children: certs.map((cert) => _buildCertCard(cert.$1, cert.$2, cert.$3)).toList(),
+    );
+  }
+
+  Widget _buildCertCard(String name, String issuer, String validity) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border, width: 0.6),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.primaryLight.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(Icons.verified_outlined, color: AppColors.primaryDark, size: 24),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                Text(issuer, style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(validity, style: AppTextStyles.caption.copyWith(color: AppColors.success, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Icon(Icons.check_circle, color: AppColors.success, size: 16),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
