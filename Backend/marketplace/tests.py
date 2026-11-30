@@ -237,7 +237,7 @@ class ProductBrowsingTests(APITestCase):
         response = self.client.get(LIST_URL)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        ids = {item['id'] for item in response.data}
+        ids = {item['id'] for item in response.data['results']}
         self.assertIn(self.maize.id, ids)
         self.assertIn(self.rice.id, ids)
         self.assertIn(self.wheat.id, ids)
@@ -284,7 +284,7 @@ class ProductBrowsingTests(APITestCase):
         response = self.client.get(f'{LIST_URL}?search=maize')
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        ids = {item['id'] for item in response.data}
+        ids = {item['id'] for item in response.data['results']}
         self.assertEqual(ids, {self.maize.id})
 
     def test_category_filter_works(self):
@@ -292,7 +292,8 @@ class ProductBrowsingTests(APITestCase):
 
         response = self.client.get(f'{LIST_URL}?category=rice')
 
-        ids = {item['id'] for item in response.data}
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = {item['id'] for item in response.data['results']}
         self.assertEqual(ids, {self.rice.id})
 
     def test_location_filter_works(self):
@@ -300,7 +301,8 @@ class ProductBrowsingTests(APITestCase):
 
         response = self.client.get(f'{LIST_URL}?location=northern')
 
-        ids = {item['id'] for item in response.data}
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = {item['id'] for item in response.data['results']}
         self.assertEqual(ids, {self.maize.id, self.wheat.id})
 
     def test_combined_filters_work(self):
@@ -308,7 +310,8 @@ class ProductBrowsingTests(APITestCase):
 
         response = self.client.get(f'{LIST_URL}?category=wheat&location=northern')
 
-        ids = {item['id'] for item in response.data}
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = {item['id'] for item in response.data['results']}
         self.assertEqual(ids, {self.wheat.id})
 
     def test_product_details_include_farmer_information(self):
@@ -323,6 +326,170 @@ class ProductBrowsingTests(APITestCase):
         self.assertEqual(farmer_info['phone'], '+12025550111')
         self.assertEqual(farmer_info['address'], '12 Farm Road')
         self.assertEqual(farmer_info['district'], 'Northern')
+
+
+class ProductFilteringAndPaginationTests(APITestCase):
+
+    def setUp(self):
+        self.farmer = create_user('farmer1', UserProfile.ROLE_FARMER)
+        self.business = create_user('business1', UserProfile.ROLE_BUSINESS)
+
+        self.low = create_product(
+            self.farmer,
+            name='Low Price Wheat',
+            category='wheat',
+            location='Northern Region',
+            price_per_unit='50.00',
+            available_quantity='10.00',
+        )
+        self.mid = create_product(
+            self.farmer,
+            name='Mid Price Rice',
+            category='rice',
+            location='Southern Region',
+            price_per_unit='100.00',
+            available_quantity='50.00',
+        )
+        self.high = create_product(
+            self.farmer,
+            name='High Price Maize',
+            category='maize',
+            location='Northern Region',
+            price_per_unit='200.00',
+            available_quantity='100.00',
+        )
+
+    def result_ids(self, response):
+        return {item['id'] for item in response.data['results']}
+
+    def bulk_products(self, count):
+        return Product.objects.bulk_create(
+            [
+                Product(
+                    farmer=self.farmer.profile,
+                    name=f'Bulk Product {index}',
+                    category='maize',
+                    available_quantity='10.00',
+                    unit='kg',
+                    price_per_unit='25.00',
+                    location='Northern Region',
+                )
+                for index in range(count)
+            ]
+        )
+
+    def test_price_range_filters_products(self):
+        self.client.force_authenticate(self.business)
+
+        minimum = self.client.get(LIST_URL, {'min_price': '100'})
+        self.assertEqual(minimum.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.result_ids(minimum), {self.mid.id, self.high.id})
+
+        maximum = self.client.get(LIST_URL, {'max_price': '100'})
+        self.assertEqual(maximum.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.result_ids(maximum), {self.low.id, self.mid.id})
+
+        exact = self.client.get(
+            LIST_URL, {'min_price': '100', 'max_price': '100'}
+        )
+        self.assertEqual(exact.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.result_ids(exact), {self.mid.id})
+
+    def test_available_quantity_filters_products(self):
+        self.client.force_authenticate(self.business)
+
+        minimum = self.client.get(LIST_URL, {'min_quantity': '50'})
+        self.assertEqual(minimum.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.result_ids(minimum), {self.mid.id, self.high.id})
+
+        maximum = self.client.get(LIST_URL, {'max_quantity': '10'})
+        self.assertEqual(maximum.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.result_ids(maximum), {self.low.id})
+
+        aliases = self.client.get(
+            LIST_URL,
+            {'min_available_quantity': '50', 'max_available_quantity': '100'},
+        )
+        self.assertEqual(aliases.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.result_ids(aliases), {self.mid.id, self.high.id})
+
+    def test_invalid_list_query_parameters_return_clear_errors(self):
+        self.client.force_authenticate(self.business)
+
+        cases = [
+            ({'min_price': 'abc'}, 'min_price'),
+            ({'max_quantity': '-1'}, 'max_quantity'),
+            ({'min_price': '200', 'max_price': '100'}, 'min_price'),
+            ({'category': 'invalid'}, 'category'),
+            ({'unknown_filter': 'x'}, 'query_params'),
+            (
+                {
+                    'min_quantity': '50',
+                    'min_available_quantity': '60',
+                },
+                'min_quantity',
+            ),
+            ({'page': 'abc'}, 'page'),
+            ({'page_size': '0'}, 'page_size'),
+        ]
+
+        for params, error_key in cases:
+            with self.subTest(params=params):
+                response = self.client.get(LIST_URL, params)
+                self.assertEqual(
+                    response.status_code,
+                    status.HTTP_400_BAD_REQUEST,
+                    response.data,
+                )
+                self.assertIn(error_key, response.data)
+
+    def test_product_list_is_paginated_with_default_and_custom_page_sizes(self):
+        self.bulk_products(25)
+        self.client.force_authenticate(self.business)
+
+        first_page = self.client.get(LIST_URL)
+        self.assertEqual(first_page.status_code, status.HTTP_200_OK)
+        self.assertEqual(first_page.data['count'], 28)
+        self.assertEqual(len(first_page.data['results']), 20)
+        self.assertIsNotNone(first_page.data['next'])
+        self.assertIsNone(first_page.data['previous'])
+
+        second_page = self.client.get(LIST_URL, {'page': 2})
+        self.assertEqual(second_page.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(second_page.data['results']), 8)
+        self.assertIsNotNone(second_page.data['previous'])
+
+        custom_page = self.client.get(LIST_URL, {'page_size': 5})
+        self.assertEqual(custom_page.status_code, status.HTTP_200_OK)
+        self.assertEqual(custom_page.data['count'], 28)
+        self.assertEqual(len(custom_page.data['results']), 5)
+
+    def test_page_size_is_capped_at_maximum(self):
+        self.bulk_products(101)
+        self.client.force_authenticate(self.business)
+
+        response = self.client.get(LIST_URL, {'page_size': '1000'})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['count'], 104)
+        self.assertEqual(len(response.data['results']), 100)
+
+    def test_role_permissions_are_preserved_for_filtered_paginated_list(self):
+        for user in [self.farmer, self.business]:
+            with self.subTest(username=user.username):
+                self.client.force_authenticate(user)
+
+                response = self.client.get(
+                    LIST_URL, {'category': 'wheat', 'page_size': '1'}
+                )
+
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertEqual(response.data['count'], 1)
+                self.assertEqual(self.result_ids(response), {self.low.id})
+
+        self.client.force_authenticate(user=None)
+        response = self.client.get(LIST_URL, {'page_size': '1'})
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
 class MarketplaceAuthenticationTests(APITestCase):
