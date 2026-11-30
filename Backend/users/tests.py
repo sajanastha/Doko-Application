@@ -1,7 +1,9 @@
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from api.models import UserProfile
 
@@ -41,6 +43,10 @@ def business_payload(**overrides):
 
 
 class RegistrationTests(APITestCase):
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
 
     def test_farmer_registration_creates_hashed_user_and_profile(self):
         response = self.client.post(
@@ -148,6 +154,8 @@ class RegistrationTests(APITestCase):
 class LoginTests(APITestCase):
 
     def setUp(self):
+        super().setUp()
+        cache.clear()
         self.client.post(
             reverse('farmer-register'), farmer_payload(), format='json'
         )
@@ -193,6 +201,8 @@ class LoginTests(APITestCase):
 class ProfilePermissionTests(APITestCase):
 
     def setUp(self):
+        super().setUp()
+        cache.clear()
         self.client.post(
             reverse('farmer-register'), farmer_payload(), format='json'
         )
@@ -309,6 +319,10 @@ class ProfilePermissionTests(APITestCase):
 
 class LogoutTests(APITestCase):
 
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+
     def test_logout_blacklists_refresh_token(self):
         self.client.post(
             reverse('farmer-register'), farmer_payload(), format='json'
@@ -348,3 +362,123 @@ class LogoutTests(APITestCase):
 
         response = self.client.post(reverse('logout'), {}, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class ThrottlingTests(APITestCase):
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+
+    def test_login_is_limited_to_five_requests_per_minute_per_ip(self):
+        User.objects.create_user(
+            username='throttleuser',
+            email='throttleuser@example.com',
+            password=PASSWORD,
+        )
+        payload = {'username': 'throttleuser', 'password': PASSWORD}
+
+        for _ in range(5):
+            response = self.client.post(reverse('login'), payload, format='json')
+            self.assertEqual(
+                response.status_code, status.HTTP_200_OK, response.data
+            )
+
+        response = self.client.post(reverse('login'), payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    def test_token_refresh_is_limited_to_ten_requests_per_minute_per_ip(self):
+        payload = {'refresh': 'invalid-refresh-token'}
+
+        for _ in range(10):
+            response = self.client.post(
+                reverse('token-refresh'), payload, format='json'
+            )
+            self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        response = self.client.post(
+            reverse('token-refresh'), payload, format='json'
+        )
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    def test_registration_endpoints_share_three_per_hour_per_ip_limit(self):
+        responses = [
+            self.client.post(
+                reverse('farmer-register'),
+                farmer_payload(
+                    username='shared1', email='shared1@example.com'
+                ),
+                format='json',
+            ),
+            self.client.post(
+                reverse('business-register'),
+                business_payload(
+                    username='shared2', email='shared2@example.com'
+                ),
+                format='json',
+            ),
+            self.client.post(
+                reverse('register'),
+                {
+                    'username': 'shared3',
+                    'email': 'shared3@example.com',
+                    'password': PASSWORD,
+                    'role': 'farmer',
+                },
+                format='json',
+            ),
+        ]
+
+        for response in responses:
+            self.assertEqual(
+                response.status_code, status.HTTP_201_CREATED, response.data
+            )
+
+        response = self.client.post(
+            reverse('farmer-register'),
+            farmer_payload(username='shared4', email='shared4@example.com'),
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    def test_logout_is_limited_to_ten_requests_per_minute_per_user(self):
+        user = User.objects.create_user(
+            username='logoutuser', password=PASSWORD
+        )
+
+        for _ in range(10):
+            refresh = RefreshToken.for_user(user)
+            self.client.credentials(
+                HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}"
+            )
+            response = self.client.post(
+                reverse('logout'), {'refresh': str(refresh)}, format='json'
+            )
+            self.assertEqual(
+                response.status_code,
+                status.HTTP_205_RESET_CONTENT,
+                response.data,
+            )
+
+        refresh = RefreshToken.for_user(user)
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}"
+        )
+        response = self.client.post(
+            reverse('logout'), {'refresh': str(refresh)}, format='json'
+        )
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+        other_user = User.objects.create_user(
+            username='otherlogoutuser', password=PASSWORD
+        )
+        other_refresh = RefreshToken.for_user(other_user)
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {other_refresh.access_token}"
+        )
+        response = self.client.post(
+            reverse('logout'), {'refresh': str(other_refresh)}, format='json'
+        )
+        self.assertEqual(
+            response.status_code, status.HTTP_205_RESET_CONTENT, response.data
+        )

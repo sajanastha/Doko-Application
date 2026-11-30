@@ -1,4 +1,5 @@
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -21,6 +22,10 @@ def register_payload(**overrides):
 
 
 class RegisterEndpointTests(APITestCase):
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
 
     def test_register_farmer_creates_user_and_profile(self):
         response = self.client.post(
@@ -145,3 +150,26 @@ class RegisterEndpointTests(APITestCase):
                 self.assertEqual(
                     response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED
                 )
+
+    def test_legacy_registration_is_limited_to_three_requests_per_hour_per_ip(self):
+        for index in range(3):
+            response = self.client.post(
+                REGISTER_URL,
+                register_payload(
+                    username=f'limited{index}',
+                    email=f'limited{index}@example.com',
+                ),
+                format='json',
+            )
+            self.assertEqual(
+                response.status_code, status.HTTP_201_CREATED, response.data
+            )
+
+        response = self.client.post(
+            REGISTER_URL,
+            register_payload(
+                username='limited4', email='limited4@example.com'
+            ),
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)

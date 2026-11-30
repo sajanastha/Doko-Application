@@ -4,9 +4,18 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView as SimpleJWTTokenRefreshView,
+)
 
 from api.models import UserProfile
+from config.throttling import (
+    LoginRateThrottle,
+    LogoutRateThrottle,
+    RegistrationRateThrottle,
+    TokenRefreshRateThrottle,
+)
 from .permissions import IsBusiness, IsFarmer, IsFarmerOrBusiness
 from .serializers import (
     AdminProfileSerializer,
@@ -23,6 +32,7 @@ class FarmerRegisterView(generics.CreateAPIView):
 
     serializer_class = FarmerRegistrationSerializer
     permission_classes = [AllowAny]
+    throttle_classes = [RegistrationRateThrottle]
 
 
 class BusinessRegisterView(generics.CreateAPIView):
@@ -30,18 +40,27 @@ class BusinessRegisterView(generics.CreateAPIView):
 
     serializer_class = BusinessRegistrationSerializer
     permission_classes = [AllowAny]
+    throttle_classes = [RegistrationRateThrottle]
 
 
 class LoginView(TokenObtainPairView):
     """Return JWT access and refresh tokens plus basic user information."""
 
     serializer_class = UserLoginSerializer
+    throttle_classes = [LoginRateThrottle]
+
+
+class TokenRefreshView(SimpleJWTTokenRefreshView):
+    """Refresh JWT tokens with IP-based throttling."""
+
+    throttle_classes = [TokenRefreshRateThrottle]
 
 
 class LogoutView(APIView):
     """Blacklist the supplied refresh token."""
 
     permission_classes = [IsAuthenticated]
+    throttle_classes = [LogoutRateThrottle]
 
     def post(self, request, *args, **kwargs):
         refresh_token = request.data.get('refresh')

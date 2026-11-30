@@ -216,6 +216,14 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
+    # Throttle classes are applied per endpoint in config.throttling; no
+    # global throttle class is enabled so unrelated APIs keep current behavior.
+    'DEFAULT_THROTTLE_RATES': {
+        'login': '5/min',
+        'token_refresh': '10/min',
+        'register': '3/hour',
+        'logout': '10/min',
+    },
 }
 
 SIMPLE_JWT = {
