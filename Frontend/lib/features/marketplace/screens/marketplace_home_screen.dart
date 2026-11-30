@@ -6,6 +6,7 @@ import '../models/farm_model.dart';
 import '../widgets/produce_card.dart';
 import '../widgets/farm_card.dart';
 import 'browse_screen.dart';
+import 'produce_detail_screen.dart';
 
 /// Shop owner's main dashboard/home screen.
 ///
@@ -37,7 +38,7 @@ class MarketplaceHomeScreen extends StatelessWidget {
               const SizedBox(height: 20),
               _buildSectionHeader(context, 'Fresh produce for you', const BrowseScreen(initialTabIndex: 0)),
               const SizedBox(height: 12),
-              _buildProduceRow(),
+              _buildProduceRow(context),
               const SizedBox(height: 28),
               _buildSectionHeader(context, 'Farms near you', const BrowseScreen(initialTabIndex: 1)),
               const SizedBox(height: 12),
@@ -167,7 +168,7 @@ class MarketplaceHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildProduceRow() {
+  Widget _buildProduceRow(BuildContext context) {
     return SizedBox(
       height: 198,
       child: ListView.separated(
@@ -175,7 +176,13 @@ class MarketplaceHomeScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: demoProduce.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (context, i) => ProduceCard(produce: demoProduce[i], onTap: () {}),
+        itemBuilder: (context, i) => ProduceCard(
+          produce: demoProduce[i],
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => ProduceDetailScreen(produce: demoProduce[i])),
+          ),
+        ),
       ),
     );
   }

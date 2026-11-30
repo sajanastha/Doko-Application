@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../widgets/stat_card.dart';
+import 'incoming_orders_screen.dart';
+import 'produce_inventory_screen.dart';
 
 /// Farmer's main dashboard.
 ///
@@ -42,15 +44,15 @@ class FarmerDashboardScreen extends StatelessWidget {
               const SizedBox(height: 10),
               _buildStatsRow(),
               const SizedBox(height: 24),
-              _buildSectionHeader('Ready for tomorrow', 'View order'),
+              _buildSectionHeader(context, 'Ready for tomorrow', 'View order', const IncomingOrdersScreen()),
               const SizedBox(height: 10),
               _buildReadyForTomorrowCard(),
               const SizedBox(height: 24),
-              _buildSectionHeader('Your produce', 'View all'),
+              _buildSectionHeader(context, 'Your produce', 'View all', const ProduceInventoryScreen()),
               const SizedBox(height: 10),
               _buildProduceRow(),
               const SizedBox(height: 24),
-              _buildSectionHeader('Latest farm update', 'All updates'),
+              _buildSectionHeader(context, 'Latest farm update', 'All updates', null),
               const SizedBox(height: 10),
               _buildFarmUpdateCard(),
               const SizedBox(height: 24),
@@ -103,31 +105,35 @@ class FarmerDashboardScreen extends StatelessWidget {
   Widget _buildOrdersAlertBanner(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.primaryDark,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), shape: BoxShape.circle),
-              child: const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 18),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('2 orders need your response', style: AppTextStyles.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
-                  Text('1 fresh listing · 1 pre-order', style: AppTextStyles.caption.copyWith(color: Colors.white70)),
-                ],
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IncomingOrdersScreen())),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.primaryDark,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), shape: BoxShape.circle),
+                child: const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 18),
               ),
-            ),
-            const Icon(Icons.chevron_right, color: Colors.white),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('2 orders need your response', style: AppTextStyles.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+                    Text('1 fresh listing · 1 pre-order', style: AppTextStyles.caption.copyWith(color: Colors.white70)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: Colors.white),
+            ],
+          ),
         ),
       ),
     );
@@ -140,18 +146,29 @@ class FarmerDashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionHeader(String title, String actionLabel) {
+  Widget _buildSectionHeader(BuildContext context, String title, String actionLabel, Widget? destination) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(title, style: AppTextStyles.h3),
-          Row(
-            children: [
-              Text(actionLabel, style: AppTextStyles.bodySmall.copyWith(color: AppColors.primaryDark, fontWeight: FontWeight.w600)),
-              Icon(Icons.chevron_right, size: 16, color: AppColors.primaryDark),
-            ],
+          InkWell(
+            onTap: () {
+              if (destination != null) {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => destination));
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Farm updates feed \u2014 coming soon')),
+                );
+              }
+            },
+            child: Row(
+              children: [
+                Text(actionLabel, style: AppTextStyles.bodySmall.copyWith(color: AppColors.primaryDark, fontWeight: FontWeight.w600)),
+                Icon(Icons.chevron_right, size: 16, color: AppColors.primaryDark),
+              ],
+            ),
           ),
         ],
       ),

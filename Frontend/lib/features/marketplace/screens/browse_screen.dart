@@ -6,6 +6,7 @@ import '../models/produce_model.dart';
 import '../models/farm_model.dart';
 import '../widgets/produce_card.dart';
 import '../widgets/farm_card.dart';
+import 'produce_detail_screen.dart';
 
 /// Full Browse screen — the "look at farms OR products" view reached via
 /// "View all" on the dashboard. Products render as a 2-column grid
@@ -101,7 +102,10 @@ class _BrowseScreenState extends State<BrowseScreen> {
       itemBuilder: (context, i) => ProduceCard(
         produce: demoProduce[i],
         width: double.infinity,
-        onTap: () {},
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => ProduceDetailScreen(produce: demoProduce[i])),
+        ),
       ),
     );
   }
