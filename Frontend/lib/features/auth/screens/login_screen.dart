@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_textfield.dart';
+import '../../farmer_dashboard/screens/dashboard_screen.dart';
+import '../../marketplace/screens/marketplace_home_screen.dart';
+import '../controllers/auth_controller.dart';
 import 'role_selection_screen.dart';
 
 /// Login screen with a full-bleed photo banner at the top, matching the
@@ -29,6 +33,33 @@ class _LoginScreenState extends State<LoginScreen> {
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleLogin() async {
+    final auth = context.read<AuthController>();
+    final success = await auth.login(
+      fullName: _usernameController.text.trim(),
+      password: _passwordController.text,
+    );
+
+    if (!mounted) return;
+
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(auth.errorMessage ?? AppStrings.somethingWentWrong)),
+      );
+      return;
+    }
+
+    // Role comes straight from the /api/login/ response (see
+    // MyTokenObtainPairSerializer on the backend) — 'farmer' or
+    // 'business', matching UserProfile.ROLE_CHOICES exactly.
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => auth.isFarmer ? const FarmerDashboardScreen() : const MarketplaceHomeScreen(),
+      ),
+    );
   }
 
   @override
@@ -57,9 +88,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     CustomTextField(
                       label: AppStrings.usernameOrEmail,
                       controller: _usernameController,
-                      hintText: 'e.g. maya@dokoapp.com',
+                      hintText: 'Enter the full name you registered with',
                       prefixIcon: Icons.person_outline,
-                      keyboardType: TextInputType.emailAddress,
                     ),
                     const SizedBox(height: 16),
                     CustomTextField(
@@ -112,11 +142,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    CustomButton(
-                      label: AppStrings.login,
-                      onPressed: () {
-                        // TODO: call auth_controller.login(...)
-                      },
+                    Consumer<AuthController>(
+                      builder: (context, auth, _) => CustomButton(
+                        label: AppStrings.login,
+                        isLoading: auth.isLoading,
+                        onPressed: _handleLogin,
+                      ),
                     ),
                     const SizedBox(height: 24),
 

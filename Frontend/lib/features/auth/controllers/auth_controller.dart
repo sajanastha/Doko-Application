@@ -1,41 +1,84 @@
 import 'package:flutter/material.dart';
+import '../../../core/services/local_auth_store.dart';
 
-/// Doko app color palette.
-/// Based on the agri-app design research: deep, desaturated greens for
-/// branding, a warm off-white (never pure white) for backgrounds so the
-/// UI stays readable in bright outdoor sunlight, and a single consistent
-/// accent color reserved for primary actions (Add to cart, Accept order).
-class AppColors {
-  AppColors._(); // Prevent instantiation-stop other file from creating an object of this class
+// Not used yet — kept here so reconnecting later is a one-line swap:
+// import '../../../core/services/api_service.dart';
 
-  // --- Brand ---
-  static const Color primaryDark =Color(0xFF1B5E20); // deep green forest
-  static const Color primary =Color(0xFF2E7D32);      //  green
-  static const Color primaryLight = Color(0xFF66BB6A); // Light green — subtle highlights
+/// Holds login state and the current user's role, app-wide.
+///
+/// CURRENT MODE: backed by LocalAuthStore (in-memory, no network, no
+/// Django backend involved) — this is deliberate, so every button
+/// actually works end-to-end while the real backend connection is
+/// still being finished separately. To reconnect to Django later,
+/// only the two method bodies below need to change (call ApiService
+/// instead of LocalAuthStore) — every screen that uses AuthController
+/// stays exactly the same.
+///
+/// Role strings ('farmer' / 'business') intentionally match
+/// UserProfile.ROLE_CHOICES in the Django model, for that same reason.
+class AuthController extends ChangeNotifier {
+  bool isLoading = false;
+  String? errorMessage;
 
-  // Backgrounds
-  static const Color background = Color(0xFFFAF7F0); // warm off-white
-  static const Color surface = Color(0xFFFFFFFF); // Cards sit on pure white above the off-white bg
-  static const Color surfaceMuted = Color(0xFFF1ECE1); // Secondary/earthy surface (tabs, chips)
+  String? role; // 'farmer' | 'business' | null (not logged in)
+  String? fullName;
 
-  // Accent
-  static const Color accent = Color(0xFF5B6840); // green— Add to cart, Confirm, Accept
-  static const Color accentDark = Color(0xFF66BB4A); // Pressed/hover state for accent
+  bool get isLoggedIn => role != null;
+  bool get isFarmer => role == 'farmer';
+  bool get isBusiness => role == 'business';
 
-  //  Status colors (kept distinct from brand green to avoid confusion)
-  static const Color success = Color(0xFF43A047); // Confirmed / Delivered
-  static const Color warning = Color(0xFFF9A825); // Pending / Pre-order
-  static const Color error = Color(0xFFD32F2F); // Declined / Out of stock
-  static const Color info = Color(0xFF5B6840); // In transit / neutral info
+  Future<bool> register({
+    required String fullName,
+    required String password,
+    required String role,
+    required String phone,
+  }) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
 
-  //  Surplus / discount tag
-  static const Color surplus = Color(0xFFEF6C00); // Distinct burnt-orange for surplus badges
+    // Small artificial delay so the button's loading spinner is visible —
+    // a real network call will have its own natural delay once connected.
+    await Future.delayed(const Duration(milliseconds: 400));
 
-  //  Text
-  static const Color textPrimary = Color(0xFF2B2B28); // Near-black, slightly warm (not pure black)
-  static const Color textSecondary = Color(0xFF6B6B63);
-  static const Color textOnDark = Color(0xFFFAF7F0);
+    if (LocalAuthStore.instance.exists(fullName)) {
+      errorMessage = 'Someone with this name already registered. Try logging in instead.';
+      isLoading = false;
+      notifyListeners();
+      return false;
+    }
 
-  //  Borders / dividers
-  static const Color border = Color(0xFFE0DACB);
+    LocalAuthStore.instance.register(fullName, password, role, phone);
+    isLoading = false;
+    notifyListeners();
+    return true;
+  }
+
+  Future<bool> login({required String fullName, required String password}) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    await Future.delayed(const Duration(milliseconds: 400));
+
+    final record = LocalAuthStore.instance.login(fullName, password);
+    if (record == null) {
+      errorMessage = "Name or password not recognized — check what you registered with.";
+      isLoading = false;
+      notifyListeners();
+      return false;
+    }
+
+    role = record.role;
+    this.fullName = record.fullName;
+    isLoading = false;
+    notifyListeners();
+    return true;
+  }
+
+  void logout() {
+    role = null;
+    fullName = null;
+    notifyListeners();
+  }
 }

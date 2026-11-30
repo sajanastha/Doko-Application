@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_textfield.dart';
+import '../controllers/auth_controller.dart';
 import 'login_screen.dart';
 import 'role_selection_screen.dart'; // reuses the UserRole enum
 
@@ -53,16 +55,54 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _onSubmit() {
+  Future<void> _onSubmit() async {
     if (!_agreedToTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text(AppStrings.mustAgreeToTerms)),
       );
       return;
     }
-    // TODO: wire to auth_controller.registerShopOwner(...) or
-    // auth_controller.registerFarmer(...) once Firebase Auth is connected
-    // (step 4 of the build order).
+    if (_passwordController.text != _confirmPasswordController.text) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.passwordsDoNotMatch)),
+      );
+      return;
+    }
+
+    final auth = context.read<AuthController>();
+    // These two strings ('farmer' / 'business') intentionally match
+    // UserProfile.ROLE_CHOICES in the Django model, even though nothing
+    // here talks to Django yet — this is what makes reconnecting the
+    // real backend later a small, contained change.
+    final storedRole = _isShopOwner ? 'business' : 'farmer';
+
+    final success = await auth.register(
+      fullName: _fullNameController.text.trim(),
+      password: _passwordController.text,
+      role: storedRole,
+      phone: _mobileController.text.trim(),
+    );
+
+    if (!mounted) return;
+
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(auth.errorMessage ?? AppStrings.somethingWentWrong)),
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _isShopOwner
+              ? 'Successfully registered as a Business! Please log in.'
+              : 'Successfully registered as a Farmer! Please log in.',
+        ),
+        backgroundColor: AppColors.success,
+      ),
+    );
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
   }
 
   @override
@@ -175,10 +215,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
               _buildTermsCheckbox(),
               const SizedBox(height: 20),
 
-              CustomButton(
-                label: _isShopOwner ? AppStrings.createShopAccount : AppStrings.createFarmAccount,
-                icon: Icons.arrow_forward,
-                onPressed: _onSubmit,
+              Consumer<AuthController>(
+                builder: (context, auth, _) => CustomButton(
+                  label: _isShopOwner ? AppStrings.createShopAccount : AppStrings.createFarmAccount,
+                  icon: Icons.arrow_forward,
+                  isLoading: auth.isLoading,
+                  onPressed: _onSubmit,
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -225,7 +268,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Row(
           children: [
             Image.asset(
-              'assets/images/logo.png',
+              'assets/images/doko_logo.png',
               height: 22,
               width: 22,
               errorBuilder: (context, error, stackTrace) =>
