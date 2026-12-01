@@ -16,18 +16,18 @@ class FarmerDashboardScreen extends StatefulWidget {
 class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
   int _currentIndex = 0;
 
-  final List<Widget> _screens = [
-    const _FarmerHomeContent(),
+  late final List<Widget> _screens = [
+    _FarmerHomeContent(onNavigateTab: (index) => setState(() => _currentIndex = index)),
     const ProduceInventoryScreen(showBackButton: false),
     const IncomingOrdersScreen(showBackButton: false),
     const _MyFarmScreen(),
   ];
 
   final List<BottomNavItem> _navItems = [
-    BottomNavItem.simple(icon: Icons.home_outlined, label: 'Home'),
-    BottomNavItem.simple(icon: Icons.eco_outlined, label: 'Produce'),
-    BottomNavItem.simple(icon: Icons.receipt_long_outlined, label: 'Orders'),
-    BottomNavItem.simple(icon: Icons.person_outline, label: 'My Farm'),
+    BottomNavItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: 'Home'),
+    BottomNavItem(icon: Icons.eco_outlined, activeIcon: Icons.eco, label: 'Produce'),
+    BottomNavItem(icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long, label: 'Orders'),
+    BottomNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'My Farm'),
   ];
 
   @override
@@ -48,7 +48,9 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
 }
 
 class _FarmerHomeContent extends StatelessWidget {
-  const _FarmerHomeContent();
+  final ValueChanged<int> onNavigateTab;
+
+  const _FarmerHomeContent({required this.onNavigateTab});
 
   @override
   Widget build(BuildContext context) {
@@ -65,11 +67,11 @@ class _FarmerHomeContent extends StatelessWidget {
             const SizedBox(height: 10),
             _buildStatsRow(),
             const SizedBox(height: 24),
-            _buildSectionHeader(context, 'Ready for tomorrow', 'View order', const IncomingOrdersScreen()),
+            _buildSectionHeader(context, 'Ready for tomorrow', 'View order', () => onNavigateTab(2)),
             const SizedBox(height: 10),
             _buildReadyForTomorrowCard(),
             const SizedBox(height: 24),
-            _buildSectionHeader(context, 'Your produce', 'View all', const ProduceInventoryScreen()),
+            _buildSectionHeader(context, 'Your produce', 'View all', () => onNavigateTab(1)),
             const SizedBox(height: 10),
             _buildProduceRow(),
             const SizedBox(height: 24),
@@ -85,34 +87,46 @@ class _FarmerHomeContent extends StatelessWidget {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Hello', style: AppTextStyles.bodySmall),
-              Text('Maya', style: AppTextStyles.h2),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Good morning', style: AppTextStyles.bodySmall),
+                const SizedBox(height: 2),
+                Text('Maya', style: AppTextStyles.h2),
+              ],
+            ),
           ),
-          Stack(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: AppColors.surfaceMuted,
-                child: Icon(Icons.notifications_outlined, color: AppColors.primaryDark),
-              ),
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Container(
-                  width: 9,
-                  height: 9,
-                  decoration: const BoxDecoration(color: AppColors.error, shape: BoxShape.circle),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Icon(Icons.notifications_none_rounded, color: AppColors.textPrimary, size: 22),
+                Positioned(
+                  right: 10,
+                  top: 10,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: AppColors.error,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.surface, width: 1.5),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -122,34 +136,43 @@ class _FarmerHomeContent extends StatelessWidget {
   Widget _buildOrdersAlertBanner(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IncomingOrdersScreen())),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.primaryDark,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), shape: BoxShape.circle),
-                child: const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 18),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('2 orders need your response', style: AppTextStyles.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
-                    Text('1 fresh listing · 1 pre-order', style: AppTextStyles.caption.copyWith(color: Colors.white70)),
-                  ],
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => onNavigateTab(2),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppColors.warning,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              const Icon(Icons.chevron_right, color: Colors.white),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('2 orders waiting for your reply',
+                          style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 2),
+                      Text('1 fresh listing, 1 pre-order', style: AppTextStyles.bodySmall),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
+              ],
+            ),
           ),
         ),
       ),
@@ -159,26 +182,22 @@ class _FarmerHomeContent extends StatelessWidget {
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Text(title, style: AppTextStyles.h3),
+      child: Text(title, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
     );
   }
 
-  Widget _buildSectionHeader(BuildContext context, String title, String actionLabel, Widget? destination) {
+  Widget _buildSectionHeader(BuildContext context, String title, String actionLabel, VoidCallback? onTap) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: AppTextStyles.h3),
+          Text(title, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
           InkWell(
-            onTap: () {
-              if (destination != null) {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => destination));
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Farm updates feed \u2014 coming soon')),
-                );
-              }
+            onTap: onTap ?? () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Farm updates feed \u2014 coming soon')),
+              );
             },
             child: Row(
               children: [
@@ -193,19 +212,25 @@ class _FarmerHomeContent extends StatelessWidget {
   }
 
   Widget _buildStatsRow() {
-    return SizedBox(
-      height: 110,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        children: const [
-          StatCard(label: 'Confirmed sales', value: 'Rs 8,600', icon: Icons.payments_outlined),
-          SizedBox(width: 12),
-          StatCard(label: 'Active orders', value: '3', icon: Icons.receipt_long_outlined),
-          SizedBox(width: 12),
-          StatCard(label: 'Live listings', value: '4', icon: Icons.eco_outlined),
-          SizedBox(width: 12),
-          StatCard(label: 'Followers', value: '126', icon: Icons.people_outline),
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: StatCard(label: 'Confirmed sales', value: 'Rs 8,600')),
+              SizedBox(width: 12),
+              Expanded(child: StatCard(label: 'Active orders', value: '3')),
+            ],
+          ),
+          SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: StatCard(label: 'Live listings', value: '4')),
+              SizedBox(width: 12),
+              Expanded(child: StatCard(label: 'Followers', value: '126')),
+            ],
+          ),
         ],
       ),
     );
@@ -219,7 +244,7 @@ class _FarmerHomeContent extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border, width: 0.6),
+          border: Border.all(color: AppColors.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,7 +288,7 @@ class _FarmerHomeContent extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border, width: 0.6),
+            border: Border.all(color: AppColors.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,7 +383,7 @@ class _MyFarmScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border, width: 0.6),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -462,7 +487,7 @@ class _MyFarmScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border, width: 0.6),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [

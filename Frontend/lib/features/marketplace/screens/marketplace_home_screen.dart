@@ -20,18 +20,18 @@ class MarketplaceHomeScreen extends StatefulWidget {
 class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
   int _currentIndex = 0;
 
-  final List<Widget> _screens = [
-    const _MarketplaceHomeContent(),
+  late final List<Widget> _screens = [
+    _MarketplaceHomeContent(onNavigateTab: (index) => setState(() => _currentIndex = index)),
     const BrowseScreen(initialTabIndex: 1),
     const _BusinessOrdersScreen(),
     const _BusinessAccountScreen(),
   ];
 
   final List<BottomNavItem> _navItems = [
-    BottomNavItem.simple(icon: Icons.storefront_outlined, label: 'Browse'),
-    BottomNavItem.simple(icon: Icons.eco_outlined, label: 'Farmers'),
-    BottomNavItem.simple(icon: Icons.receipt_long_outlined, label: 'Orders'),
-    BottomNavItem.simple(icon: Icons.person_outline, label: 'Account'),
+    BottomNavItem(icon: Icons.storefront_outlined, activeIcon: Icons.storefront, label: 'Browse'),
+    BottomNavItem(icon: Icons.eco_outlined, activeIcon: Icons.eco, label: 'Farmers'),
+    BottomNavItem(icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long, label: 'Orders'),
+    BottomNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Account'),
   ];
 
   @override
@@ -52,7 +52,9 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
 }
 
 class _MarketplaceHomeContent extends StatelessWidget {
-  const _MarketplaceHomeContent();
+  final ValueChanged<int> onNavigateTab;
+
+  const _MarketplaceHomeContent({required this.onNavigateTab});
 
   @override
   Widget build(BuildContext context) {
@@ -67,11 +69,11 @@ class _MarketplaceHomeContent extends StatelessWidget {
             const SizedBox(height: 20),
             _buildSurplusBanner(context),
             const SizedBox(height: 20),
-            _buildSectionHeader(context, 'Fresh produce for you', const BrowseScreen(initialTabIndex: 0)),
+            _buildSectionHeader(context, 'Fresh produce for you', destination: const BrowseScreen(initialTabIndex: 0)),
             const SizedBox(height: 12),
             _buildProduceRow(context),
             const SizedBox(height: 28),
-            _buildSectionHeader(context, 'Farms near you', const BrowseScreen(initialTabIndex: 1)),
+            _buildSectionHeader(context, 'Farms near you', onTap: () => onNavigateTab(1)),
             const SizedBox(height: 12),
             _buildFarmsRow(),
             const SizedBox(height: 24),
@@ -83,34 +85,46 @@ class _MarketplaceHomeContent extends StatelessWidget {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Good morning', style: AppTextStyles.bodySmall),
-              Text('Asha', style: AppTextStyles.h2),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Good morning', style: AppTextStyles.bodySmall),
+                const SizedBox(height: 2),
+                Text('Asha', style: AppTextStyles.h2),
+              ],
+            ),
           ),
-          Stack(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: AppColors.surfaceMuted,
-                child: Icon(Icons.notifications_outlined, color: AppColors.primaryDark),
-              ),
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Container(
-                  width: 9,
-                  height: 9,
-                  decoration: const BoxDecoration(color: AppColors.error, shape: BoxShape.circle),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Icon(Icons.notifications_none_rounded, color: AppColors.textPrimary, size: 22),
+                Positioned(
+                  right: 10,
+                  top: 10,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: AppColors.error,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.surface, width: 1.5),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -125,7 +139,7 @@ class _MarketplaceHomeContent extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border, width: 0.6),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
@@ -150,38 +164,54 @@ class _MarketplaceHomeContent extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
         decoration: BoxDecoration(
-          color: AppColors.surplus.withOpacity(0.10),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.surplus.withOpacity(0.3)),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
-            Icon(Icons.bolt, color: AppColors.surplus, size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                '3 surplus deals today \u2014 up to 20% off bulk orders',
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+            Container(
+              width: 4,
+              height: 34,
+              decoration: BoxDecoration(
+                color: AppColors.surplus,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-            Icon(Icons.chevron_right, color: AppColors.surplus, size: 18),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('3 surplus deals today',
+                      style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text('Up to 20% off bulk orders', style: AppTextStyles.bodySmall),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSectionHeader(BuildContext context, String title, Widget destination) {
+  Widget _buildSectionHeader(BuildContext context, String title, {Widget? destination, VoidCallback? onTap}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: AppTextStyles.h3),
+          Text(title, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
           GestureDetector(
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => destination)),
+            onTap: onTap ?? () {
+              if (destination != null) {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => destination));
+              }
+            },
             child: Row(
               children: [
                 Text('View all', style: AppTextStyles.bodySmall.copyWith(color: AppColors.primaryDark, fontWeight: FontWeight.w600)),
@@ -334,7 +364,7 @@ class _BusinessOrdersScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: 0.6),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -458,7 +488,7 @@ class _BusinessAccountScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border, width: 0.6),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -567,7 +597,7 @@ class _BusinessAccountScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border, width: 0.6),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -610,7 +640,7 @@ class _BusinessAccountScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border, width: 0.6),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
