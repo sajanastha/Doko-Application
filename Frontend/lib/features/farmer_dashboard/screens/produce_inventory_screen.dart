@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/segmented_toggle.dart';
+import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_badge.dart';
+import '../../marketplace/controllers/products_controller.dart';
 import '../../marketplace/models/produce_model.dart';
+import 'add_edit_produce_screen.dart';
 
-/// Farmer's produce inventory screen — the destination for the
-/// dashboard's "Your produce \u2192 View all" link. Reuses ProduceModel
-/// since a farmer's own listing and a shop owner's view of that same
-/// listing are the same underlying data, just shown differently.
+/// Farmer's produce inventory screen — the farmer's own listings from
+/// GET /api/marketplace/my-products/ (including hidden ones).
 class ProduceInventoryScreen extends StatefulWidget {
   final bool showBackButton;
 
@@ -21,23 +23,39 @@ class ProduceInventoryScreen extends StatefulWidget {
 }
 
 class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
-  int _filterIndex = 0; // All / Available / Surplus / Pre-order
+  int _filterIndex = 0; // All / Visible / Hidden
 
-  List<ProduceModel> get _filtered {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<ProductsController>().loadMyProducts();
+    });
+  }
+
+  List<ProduceModel> _filtered(List<ProduceModel> all) {
     switch (_filterIndex) {
       case 1:
-        return demoProduce.where((p) => !p.isSurplus && !p.isPreOrder).toList();
+        return all.where((p) => p.isActive).toList();
       case 2:
-        return demoProduce.where((p) => p.isSurplus).toList();
-      case 3:
-        return demoProduce.where((p) => p.isPreOrder).toList();
+        return all.where((p) => !p.isActive).toList();
       default:
-        return demoProduce;
+        return all;
     }
+  }
+
+  void _openEditor([ProduceModel? produce]) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => AddEditProduceScreen(produce: produce)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final products = context.watch<ProductsController>();
+    final items = _filtered(products.myProducts);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -48,7 +66,9 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
               child: Row(
                 children: [
                   if (widget.showBackButton)
-                    IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
+                    IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context))
+                  else
+                    const SizedBox(width: 12),
                   Text(AppStrings.myProduce, style: AppTextStyles.h2),
                 ],
               ),
@@ -58,22 +78,14 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
               child: SegmentedToggle(
                 options: const [
                   SegmentedOption(icon: Icons.grid_view, label: 'All'),
-                  SegmentedOption(icon: Icons.check_circle_outline, label: 'Available'),
-                  SegmentedOption(icon: Icons.bolt, label: 'Surplus'),
-                  SegmentedOption(icon: Icons.schedule_outlined, label: 'Pre-order'),
+                  SegmentedOption(icon: Icons.visibility_outlined, label: 'Visible'),
+                  SegmentedOption(icon: Icons.visibility_off_outlined, label: 'Hidden'),
                 ],
                 selectedIndex: _filterIndex,
                 onChanged: (i) => setState(() => _filterIndex = i),
               ),
             ),
-            Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 90),
-                itemCount: _filtered.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, i) => _buildListingTile(_filtered[i]),
-              ),
-            ),
+            Expanded(child: _buildList(products, items)),
           ],
         ),
       ),
@@ -83,70 +95,86 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
         child: CustomButton(
           label: AppStrings.addProduceListing,
           icon: Icons.add,
-          onPressed: () {
-            // TODO: navigate to AddEditProduceScreen once it's built
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Add produce listing \u2014 screen coming next')),
-            );
-          },
+          onPressed: () => _openEditor(),
         ),
       ),
     );
   }
 
-  Widget _buildListingTile(ProduceModel produce) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border, width: 0.6),
+  Widget _buildList(ProductsController products, List<ProduceModel> items) {
+    if (products.isLoadingMine && products.myProducts.isEmpty) return const LoadingView();
+    if (products.errorMine != null && products.myProducts.isEmpty) {
+      return ErrorView(message: products.errorMine!, onRetry: products.loadMyProducts);
+    }
+    if (items.isEmpty) {
+      return const EmptyView(
+        icon: Icons.eco_outlined,
+        title: 'No listings here yet',
+        subtitle: 'Tap "Add produce listing" to sell your harvest.',
+      );
+    }
+
+    return RefreshableList(
+      onRefresh: products.loadMyProducts,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 90),
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, i) => _buildListingTile(items[i]),
       ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
-              produce.imageAsset,
-              height: 56,
-              width: 56,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
+    );
+  }
+
+  Widget _buildListingTile(ProduceModel produce) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => _openEditor(produce),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                produce.imageAsset,
                 height: 56,
                 width: 56,
-                color: AppColors.surfaceMuted,
-                child: Icon(Icons.eco_outlined, color: AppColors.primaryLight),
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  height: 56,
+                  width: 56,
+                  color: AppColors.surfaceMuted,
+                  child: Icon(Icons.eco_outlined, color: AppColors.primaryLight),
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(produce.name, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                Text('Rs ${produce.pricePerKg.toStringAsFixed(0)}/kg \u00b7 Min 5 kg', style: AppTextStyles.caption),
-                if (produce.isSurplus || produce.isPreOrder) ...[
-                  const SizedBox(height: 4),
-                  StatusBadge(
-                    label: produce.isSurplus ? 'Surplus' : AppStrings.preOrder,
-                    type: produce.isSurplus ? BadgeType.surplus : BadgeType.warning,
-                  ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(produce.name, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text('${produce.priceLabel} · ${produce.stockLabel}', style: AppTextStyles.caption),
+                  if (!produce.isActive) ...[
+                    const SizedBox(height: 4),
+                    const StatusBadge(label: 'Hidden', type: BadgeType.neutral),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          IconButton(
-            icon: Icon(Icons.edit_outlined, color: AppColors.textSecondary, size: 20),
-            onPressed: () {
-              // TODO: navigate to AddEditProduceScreen(produce: produce)
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Edit ${produce.name} \u2014 screen coming next')),
-              );
-            },
-          ),
-        ],
+            IconButton(
+              icon: Icon(Icons.edit_outlined, color: AppColors.textSecondary, size: 20),
+              onPressed: () => _openEditor(produce),
+            ),
+          ],
+        ),
       ),
     );
   }

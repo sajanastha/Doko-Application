@@ -1,84 +1,130 @@
 import 'package:flutter/material.dart';
-import '../../../core/services/local_auth_store.dart';
+import '../../../core/services/api_service.dart';
 
-// Not used yet — kept here so reconnecting later is a one-line swap:
-// import '../../../core/services/api_service.dart';
-
-/// Holds login state and the current user's role, app-wide.
+/// Holds login state, the current user's role and their profile, app-wide.
+/// Talks to the Django backend through [ApiService].
 ///
-/// CURRENT MODE: backed by LocalAuthStore (in-memory, no network, no
-/// Django backend involved) — this is deliberate, so every button
-/// actually works end-to-end while the real backend connection is
-/// still being finished separately. To reconnect to Django later,
-/// only the two method bodies below need to change (call ApiService
-/// instead of LocalAuthStore) — every screen that uses AuthController
-/// stays exactly the same.
-///
-/// Role strings ('farmer' / 'business') intentionally match
-/// UserProfile.ROLE_CHOICES in the Django model, for that same reason.
+/// Role strings ('farmer' / 'business') match UserProfile.ROLE_CHOICES.
 class AuthController extends ChangeNotifier {
+  final ApiService _api = ApiService.instance;
+
   bool isLoading = false;
   String? errorMessage;
 
   String? role; // 'farmer' | 'business' | null (not logged in)
-  String? fullName;
+  Map<String, dynamic>? profile; // from GET /api/users/profile/
+  String? _username;
 
   bool get isLoggedIn => role != null;
   bool get isFarmer => role == 'farmer';
   bool get isBusiness => role == 'business';
 
-  Future<bool> register({
-    required String fullName,
-    required String password,
-    required String role,
-    required String phone,
-  }) async {
+  /// Name shown in greetings: first name if we have one, otherwise the
+  /// part of the username/email before the "@".
+  String get displayName {
+    final full = (profile?['full_name'] as String? ?? '').trim();
+    if (full.isNotEmpty) return full.split(' ').first;
+    final name = _username ?? '';
+    return name.contains('@') ? name.split('@').first : name;
+  }
+
+  String get fullName => (profile?['full_name'] as String? ?? '').trim();
+
+  /// Registers a farmer or a business. [data] holds the form fields
+  /// (see register_screen.dart). Returns true on success.
+  Future<bool> register({required String role, required Map<String, dynamic> data}) async {
     isLoading = true;
     errorMessage = null;
     notifyListeners();
 
-    // Small artificial delay so the button's loading spinner is visible —
-    // a real network call will have its own natural delay once connected.
-    await Future.delayed(const Duration(milliseconds: 400));
-
-    if (LocalAuthStore.instance.exists(fullName)) {
-      errorMessage = 'Someone with this name already registered. Try logging in instead.';
+    try {
+      if (role == 'farmer') {
+        await _api.registerFarmer(data);
+      } else {
+        await _api.registerBusiness(data);
+      }
       isLoading = false;
       notifyListeners();
-      return false;
+      return true;
+    } on ApiException catch (e) {
+      errorMessage = e.message;
+    } catch (_) {
+      errorMessage = 'Something went wrong. Please try again.';
     }
-
-    LocalAuthStore.instance.register(fullName, password, role, phone);
     isLoading = false;
     notifyListeners();
-    return true;
+    return false;
   }
 
-  Future<bool> login({required String fullName, required String password}) async {
+  /// [identifier] is the email or the username.
+  Future<bool> login({required String identifier, required String password}) async {
     isLoading = true;
     errorMessage = null;
     notifyListeners();
 
-    await Future.delayed(const Duration(milliseconds: 400));
+    try {
+      final user = await _api.login(identifier, password);
+      role = user['role'] as String?;
+      _username = user['username'] as String?;
 
-    final record = LocalAuthStore.instance.login(fullName, password);
-    if (record == null) {
-      errorMessage = "Name or password not recognized — check what you registered with.";
+      if (role != 'farmer' && role != 'business') {
+        _api.clearSession();
+        role = null;
+        errorMessage = 'This account has no farmer or business profile.';
+        isLoading = false;
+        notifyListeners();
+        return false;
+      }
+
+      // The profile is only used for names and details, so a failure here
+      // must not block the login.
+      try {
+        profile = await _api.getProfile();
+      } catch (_) {
+        profile = null;
+      }
+
       isLoading = false;
       notifyListeners();
-      return false;
+      return true;
+    } on ApiException catch (e) {
+      errorMessage = e.message;
+    } catch (_) {
+      errorMessage = 'Something went wrong. Please try again.';
     }
-
-    role = record.role;
-    this.fullName = record.fullName;
     isLoading = false;
     notifyListeners();
-    return true;
+    return false;
   }
 
-  void logout() {
+  /// Saves changed profile fields (PATCH). Returns true on success.
+  Future<bool> updateProfile(Map<String, dynamic> changes) async {
+    errorMessage = null;
+    try {
+      profile = await _api.updateProfile(changes);
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      errorMessage = e.message;
+    } catch (_) {
+      errorMessage = 'Something went wrong. Please try again.';
+    }
+    notifyListeners();
+    return false;
+  }
+
+  Future<void> logout() async {
+    await _api.logout();
+    clearLocalState();
+  }
+
+  /// Clears what the app remembers about the user (also used when the
+  /// session expires and the server has already rejected the tokens).
+  void clearLocalState() {
     role = null;
-    fullName = null;
+    profile = null;
+    _username = null;
+    errorMessage = null;
     notifyListeners();
   }
 }

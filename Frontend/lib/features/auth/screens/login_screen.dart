@@ -36,9 +36,17 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
+    final identifier = _usernameController.text.trim();
+    if (identifier.isEmpty || _passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.fillAllRequiredFields)),
+      );
+      return;
+    }
+
     final auth = context.read<AuthController>();
     final success = await auth.login(
-      fullName: _usernameController.text.trim(),
+      identifier: identifier,
       password: _passwordController.text,
     );
 
@@ -51,9 +59,8 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    // Role comes straight from the /api/login/ response (see
-    // MyTokenObtainPairSerializer on the backend) — 'farmer' or
-    // 'business', matching UserProfile.ROLE_CHOICES exactly.
+    // Role comes straight from the /api/users/login/ response —
+    // 'farmer' or 'business', matching UserProfile.ROLE_CHOICES exactly.
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -88,8 +95,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     CustomTextField(
                       label: AppStrings.usernameOrEmail,
                       controller: _usernameController,
-                      hintText: 'Enter the full name you registered with',
+                      hintText: 'The email you registered with',
                       prefixIcon: Icons.person_outline,
+                      keyboardType: TextInputType.emailAddress,
                     ),
                     const SizedBox(height: 16),
                     CustomTextField(

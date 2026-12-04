@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
-import '../../../core/widgets/status_badge.dart';
 import '../models/produce_model.dart';
 
 /// Compact produce card used in horizontal scroll rows (dashboard) and in
@@ -54,15 +53,6 @@ class ProduceCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (produce.isSurplus || produce.isPreOrder)
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: StatusBadge(
-                      label: produce.isSurplus ? 'Surplus' : 'Pre-order',
-                      type: produce.isSurplus ? BadgeType.surplus : BadgeType.warning,
-                    ),
-                  ),
               ],
             ),
             Padding(
@@ -84,18 +74,13 @@ class ProduceCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Rs ${produce.pricePerKg.toStringAsFixed(0)}/kg', style: AppTextStyles.price.copyWith(fontSize: 14)),
-                      Row(
-                        children: [
-                          Icon(Icons.star, size: 12, color: AppColors.warning),
-                          const SizedBox(width: 2),
-                          Text(produce.rating.toStringAsFixed(1), style: AppTextStyles.caption),
-                        ],
-                      ),
-                    ],
+                  Text(produce.priceLabel, style: AppTextStyles.price.copyWith(fontSize: 14)),
+                  const SizedBox(height: 2),
+                  Text(
+                    produce.stockLabel,
+                    style: AppTextStyles.caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),

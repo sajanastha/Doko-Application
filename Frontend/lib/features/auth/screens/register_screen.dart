@@ -34,10 +34,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   // --- Shared controllers ---
   final _fullNameController = TextEditingController();
-  final _businessNameController = TextEditingController(); // Shop name OR Farm name
+  final _emailController = TextEditingController();
   final _mobileController = TextEditingController();
   final _locationController = TextEditingController(); // Shop address OR Farm location
-  final _cropsController = TextEditingController(); // Farmer-only: "What do you grow?"
+  final _shopNameController = TextEditingController(); // Business-only
+  final _businessTypeController = TextEditingController(); // Business-only
+  final _districtController = TextEditingController(); // Farmer-only
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
@@ -46,10 +48,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void dispose() {
     _fullNameController.dispose();
-    _businessNameController.dispose();
+    _emailController.dispose();
     _mobileController.dispose();
     _locationController.dispose();
-    _cropsController.dispose();
+    _shopNameController.dispose();
+    _businessTypeController.dispose();
+    _districtController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -69,19 +73,64 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    final fullName = _fullNameController.text.trim();
+    final email = _emailController.text.trim().toLowerCase();
+    // The backend limits phone numbers to 15 characters, so keep digits and "+" only.
+    final phone = _mobileController.text.replaceAll(RegExp(r'[^0-9+]'), '');
+    final location = _locationController.text.trim();
+    final shopName = _shopNameController.text.trim();
+    final businessType = _businessTypeController.text.trim();
+    final district = _districtController.text.trim();
+
+    final missing = fullName.isEmpty ||
+        email.isEmpty ||
+        phone.isEmpty ||
+        location.isEmpty ||
+        _passwordController.text.isEmpty ||
+        (_isShopOwner ? (shopName.isEmpty || businessType.isEmpty) : district.isEmpty);
+    if (missing) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.fillAllRequiredFields)),
+      );
+      return;
+    }
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a valid email address')),
+      );
+      return;
+    }
+    if (phone.length < 7 || phone.length > 15) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.invalidPhoneNumber)),
+      );
+      return;
+    }
+
     final auth = context.read<AuthController>();
-    // These two strings ('farmer' / 'business') intentionally match
-    // UserProfile.ROLE_CHOICES in the Django model, even though nothing
-    // here talks to Django yet — this is what makes reconnecting the
-    // real backend later a small, contained change.
+    // 'farmer' / 'business' match UserProfile.ROLE_CHOICES in Django.
     final storedRole = _isShopOwner ? 'business' : 'farmer';
 
-    final success = await auth.register(
-      fullName: _fullNameController.text.trim(),
-      password: _passwordController.text,
-      role: storedRole,
-      phone: _mobileController.text.trim(),
-    );
+    // The email doubles as the username, so people only have to remember
+    // one thing and the login screen can accept it directly.
+    final data = <String, dynamic>{
+      'username': email,
+      'email': email,
+      'password': _passwordController.text,
+      'full_name': fullName,
+      'phone': phone,
+      if (_isShopOwner) ...{
+        'company_name': shopName,
+        'business_type': businessType,
+        'company_address': location,
+        'contact_number': phone,
+      } else ...{
+        'address': location,
+        'district': district,
+      },
+    };
+
+    final success = await auth.register(role: storedRole, data: data);
 
     if (!mounted) return;
 
@@ -144,37 +193,56 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 16),
 
               CustomTextField(
-                label: _isShopOwner ? AppStrings.shopName : AppStrings.farmName,
-                controller: _businessNameController,
-                hintText: _isShopOwner ? 'e.g. Maya Fresh Store' : "e.g. Sunita's Farm",
-                prefixIcon: _isShopOwner ? Icons.storefront_outlined : Icons.eco_outlined,
+                label: 'Email',
+                controller: _emailController,
+                hintText: 'you@example.com',
+                prefixIcon: Icons.mail_outline,
+                keyboardType: TextInputType.emailAddress,
               ),
               const SizedBox(height: 16),
 
               CustomTextField(
                 label: AppStrings.mobileNumber,
                 controller: _mobileController,
-                hintText: '+977 | 98XXXXXXXX',
+                hintText: '+9779841234567',
                 prefixIcon: Icons.call_outlined,
                 keyboardType: TextInputType.phone,
               ),
               const SizedBox(height: 16),
 
+              // Shop-owner-only fields.
+              if (_isShopOwner) ...[
+                CustomTextField(
+                  label: AppStrings.shopName,
+                  controller: _shopNameController,
+                  hintText: 'e.g. Maya Fresh Store',
+                  prefixIcon: Icons.storefront_outlined,
+                ),
+                const SizedBox(height: 16),
+                CustomTextField(
+                  label: 'Business type',
+                  controller: _businessTypeController,
+                  hintText: 'e.g. Grocery, Restaurant, Hotel',
+                  prefixIcon: Icons.category_outlined,
+                ),
+                const SizedBox(height: 16),
+              ],
+
               CustomTextField(
                 label: _isShopOwner ? AppStrings.shopAddress : AppStrings.farmLocation,
                 controller: _locationController,
-                hintText: _isShopOwner ? 'Area, municipality or city' : 'Village, municipality or district',
+                hintText: _isShopOwner ? 'Area, municipality or city' : 'Village or municipality',
                 prefixIcon: Icons.location_on_outlined,
               ),
               const SizedBox(height: 16),
 
-              // Farmer-only field — only rendered when the Farmer tab is active.
+              // Farmer-only field.
               if (!_isShopOwner) ...[
                 CustomTextField(
-                  label: AppStrings.whatDoYouGrow,
-                  controller: _cropsController,
-                  hintText: 'e.g. Tomatoes, spinach, cauliflower',
-                  prefixIcon: Icons.grass_outlined,
+                  label: 'District',
+                  controller: _districtController,
+                  hintText: 'e.g. Lalitpur',
+                  prefixIcon: Icons.map_outlined,
                 ),
                 const SizedBox(height: 16),
               ],
