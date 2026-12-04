@@ -1,0 +1,37 @@
+from django.urls import path
+
+from .views import (
+    AdminProfileListView,
+    BusinessProfileView,
+    BusinessRegisterView,
+    FarmerProfileView,
+    FarmerRegisterView,
+    LoginView,
+    LogoutView,
+    ProfileView,
+    TokenRefreshView,
+)
+
+urlpatterns = [
+    path('register/farmer/', FarmerRegisterView.as_view(), name='farmer-register'),
+    path(
+        'register/business/',
+        BusinessRegisterView.as_view(),
+        name='business-register',
+    ),
+    path('login/', LoginView.as_view(), name='login'),
+    path('token/refresh/', TokenRefreshView.as_view(), name='token-refresh'),
+    path('logout/', LogoutView.as_view(), name='logout'),
+    path('profile/', ProfileView.as_view(), name='profile'),
+    path('farmer/profile/', FarmerProfileView.as_view(), name='farmer-profile'),
+    path(
+        'business/profile/',
+        BusinessProfileView.as_view(),
+        name='business-profile',
+    ),
+    path(
+        'admin/profiles/',
+        AdminProfileListView.as_view(),
+        name='admin-profiles',
+    ),
+]

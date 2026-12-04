@@ -10,30 +10,89 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
+import secrets
+from datetime import timedelta
 from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Deployment-specific values are supplied through environment variables.
+def _env_list(name, default=""):
+    return [item.strip() for item in os.environ.get(name, default).split(",") if item.strip()]
+
+ENVIRONMENT = os.environ.get("DJANGO_ENV", "development").strip().lower()
+IS_PRODUCTION = ENVIRONMENT == "production"
+
+if IS_PRODUCTION:
+    required_production_vars = [
+        "DJANGO_SECRET_KEY",
+        "DOKO_DB_NAME",
+        "DOKO_DB_USER",
+        "DOKO_DB_PASSWORD",
+        "DOKO_DB_HOST",
+        "DOKO_DB_PORT",
+        "DJANGO_ALLOWED_HOSTS",
+        "DJANGO_CSRF_TRUSTED_ORIGINS",
+    ]
+    missing_production_vars = [
+        name for name in required_production_vars
+        if not os.environ.get(name, "").strip()
+    ]
+    if missing_production_vars:
+        raise ImproperlyConfigured(
+            "Missing required production environment variables: "
+            + ", ".join(missing_production_vars)
+            + ". Set these variables before starting Django in production."
+        )
+
+ENVIRONMENT = os.environ.get("DJANGO_ENV", "development").strip().lower()
+IS_PRODUCTION = ENVIRONMENT == "production"
+
+if IS_PRODUCTION:
+    required_production_vars = [
+        "DJANGO_SECRET_KEY",
+        "DOKO_DB_NAME",
+        "DOKO_DB_USER",
+        "DOKO_DB_PASSWORD",
+        "DOKO_DB_HOST",
+        "DOKO_DB_PORT",
+        "DJANGO_ALLOWED_HOSTS",
+        "DJANGO_CSRF_TRUSTED_ORIGINS",
+    ]
+    missing_production_vars = [
+        name for name in required_production_vars
+        if not os.environ.get(name, "").strip()
+    ]
+    if missing_production_vars:
+        raise ImproperlyConfigured(
+            "Missing required production environment variables: "
+            + ", ".join(missing_production_vars)
+            + ". Set these variables before starting Django in production."
+        )
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-jv(02$i&aw24xkw5=%478z30wxee)(w4zg7t8t5b(x)@#2t6h_'
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or secrets.token_urlsafe(64)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get("DJANGO_DEBUG", "False").strip().lower() in {"1", "true", "yes", "on"}
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
+ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost")
 
 # Django compares the browser's Origin header on every POST with the request
 # host, or with an entry here (scheme + host + port). Keeping the dev origins
 # explicit prevents the admin login POST from being rejected with 403.
-CSRF_TRUSTED_ORIGINS = [
-    'http://127.0.0.1:8000',
-    'http://localhost:8000',
-]
+CSRF_TRUSTED_ORIGINS = _env_list(
+    "DJANGO_CSRF_TRUSTED_ORIGINS",
+    "http://127.0.0.1:8000,http://localhost:8000",
+)
 
 # Application definition
 
@@ -45,8 +104,13 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
     'api',
+    'users',
+    'marketplace',
+    'orders',
 ]
 
 MIDDLEWARE = [
@@ -88,13 +152,13 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'doko_db',
-        'USER': '01a210b7-08b7-7500-9401-f0254b7c4b9e',
-        'PASSWORD': '01fbbbc8-bb61-4db0-b551-6b373053f96d',
-        'HOST': 'us-west-2.db.thenile.dev',
-        'PORT': '5432',
+        'NAME': os.environ.get("DOKO_DB_NAME", ""),
+        'USER': os.environ.get("DOKO_DB_USER", ""),
+        'PASSWORD': os.environ.get("DOKO_DB_PASSWORD", ""),
+        'HOST': os.environ.get("DOKO_DB_HOST", ""),
+        'PORT': os.environ.get("DOKO_DB_PORT", ""),
         'OPTIONS': {
-            'sslmode': 'require',
+            'sslmode': os.environ.get("DOKO_DB_SSLMODE", "require"),
         },
     }
 }
@@ -152,6 +216,23 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
+    # Throttle classes are applied per endpoint in config.throttling; no
+    # global throttle class is enabled so unrelated APIs keep current behavior.
+    'DEFAULT_THROTTLE_RATES': {
+        'login': '5/min',
+        'token_refresh': '10/min',
+        'register': '3/hour',
+        'logout': '10/min',
+    },
 }
 
-CORS_ALLOW_ALL_ORIGINS = True  # Development onlypython manage.py check
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
+
+CORS_ALLOWED_ORIGINS = _env_list("DJANGO_CORS_ALLOWED_ORIGINS")
+CORS_ALLOW_ALL_ORIGINS = False
