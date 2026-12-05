@@ -35,3 +35,45 @@ class RegistrationRateThrottle(IPRateThrottle):
 
 class LogoutRateThrottle(POSTOnlyThrottleMixin, UserRateThrottle):
     scope = 'logout'
+
+
+class ProductListRateThrottle(UserRateThrottle):
+    """Limit product browsing per authenticated user."""
+
+    scope = 'product_list'
+
+
+class ProductDetailRateThrottle(UserRateThrottle):
+    """Limit product detail requests per authenticated user."""
+
+    scope = 'product_detail'
+
+
+class ProductCreateRateThrottle(UserRateThrottle):
+    """Limit product creation per farmer account."""
+
+    scope = 'product_create'
+
+
+class ChatConversationListRateThrottle(UserRateThrottle):
+    """Limit conversation history reads per participant."""
+
+    scope = 'chat_conversation_list'
+
+
+class ChatConversationCreateRateThrottle(UserRateThrottle):
+    """Limit conversation creation per participant."""
+
+    scope = 'chat_conversation_create'
+
+
+class ChatMessageRateThrottle(UserRateThrottle):
+    """Limit REST message sending per participant."""
+
+    scope = 'chat_message'
+
+
+class ChatReadRateThrottle(UserRateThrottle):
+    """Limit message-history and read-status requests per participant."""
+
+    scope = 'chat_read'

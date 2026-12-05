@@ -188,10 +188,90 @@ class LoginTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual(response.data['user']['username'], 'farmer1')
 
+    def test_login_accepts_case_insensitive_username(self):
+        response = self.client.post(
+            reverse('login'),
+            {'username': 'FARMER1', 'password': PASSWORD},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertIn('access', response.data)
+        self.assertIn('refresh', response.data)
+        self.assertEqual(response.data['user']['username'], 'farmer1')
+        self.assertEqual(response.data['user']['role'], 'farmer')
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {response.data['access']}"
+        )
+        profile_response = self.client.get(reverse('profile'))
+        self.assertEqual(profile_response.status_code, status.HTTP_200_OK)
+
+    def test_login_accepts_lowercase_identifier_for_mixed_case_username_with_profile(self):
+        user = User.objects.create_user(
+            username='MixedCaseFarmer',
+            email='mixedcasefarmer@example.com',
+            password=PASSWORD,
+        )
+        UserProfile.objects.create(
+            user=user,
+            role=UserProfile.ROLE_FARMER,
+            full_name='Mixed Case Farmer',
+            district='Northern',
+        )
+
+        response = self.client.post(
+            reverse('login'),
+            {'username': 'mixedcasefarmer', 'password': PASSWORD},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data['user']['username'], 'MixedCaseFarmer')
+        self.assertEqual(response.data['user']['role'], 'farmer')
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {response.data['access']}"
+        )
+        profile_response = self.client.get(reverse('profile'))
+        self.assertEqual(profile_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(profile_response.data['district'], 'Northern')
+        self.assertEqual(UserProfile.objects.filter(user=user).count(), 1)
+
+    def test_login_accepts_case_insensitive_username_for_legacy_user_without_profile(self):
+        # Simulates legacy/manual accounts (e.g. Farmer2 id=5) that have no
+        # UserProfile row. Login must still authenticate; no profile is created.
+        user = User.objects.create_user(
+            username='LegacyFarmer',
+            email='legacyfarmer@example.com',
+            password=PASSWORD,
+        )
+        self.assertFalse(UserProfile.objects.filter(user=user).exists())
+
+        response = self.client.post(
+            reverse('login'),
+            {'username': 'legacyfarmer', 'password': PASSWORD},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data['user']['username'], 'LegacyFarmer')
+        self.assertIsNone(response.data['user']['role'])
+        self.assertFalse(UserProfile.objects.filter(user=user).exists())
+
     def test_login_rejects_wrong_password(self):
         response = self.client.post(
             reverse('login'),
             {'username': 'farmer1', 'password': 'WrongPass123!'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_login_rejects_unknown_username(self):
+        response = self.client.post(
+            reverse('login'),
+            {'username': 'missinguser', 'password': PASSWORD},
             format='json',
         )
 
@@ -204,10 +284,12 @@ class ProfilePermissionTests(APITestCase):
         super().setUp()
         cache.clear()
         self.client.post(
-            reverse('farmer-register'), farmer_payload(), format='json'
+            reverse('farmer-register'), farmer_payload(username='farmer1'), format='json'
         )
         self.client.post(
-            reverse('business-register'), business_payload(), format='json'
+            reverse('business-register'),
+            business_payload(username='business1'),
+            format='json',
         )
 
         self.farmer_tokens = self.client.post(

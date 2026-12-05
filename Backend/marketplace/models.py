@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models import Q
 
 from api.models import UserProfile
 
@@ -61,6 +62,23 @@ class Product(models.Model):
             models.Index(fields=['is_active', 'category']),
             models.Index(fields=['location']),
             models.Index(fields=['name']),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(available_quantity__gt=0),
+                name='product_available_quantity_positive',
+            ),
+            models.CheckConstraint(
+                condition=Q(price_per_unit__gt=0),
+                name='product_price_per_unit_positive',
+            ),
+            models.CheckConstraint(
+                condition=(
+                    (Q(category=ProductCategory.OTHER) & ~Q(other_category=''))
+                    | (~Q(category=ProductCategory.OTHER) & Q(other_category=''))
+                ),
+                name='product_other_category_consistent',
+            ),
         ]
 
     def __str__(self):

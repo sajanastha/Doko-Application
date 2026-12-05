@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal, InvalidOperation
 
 from rest_framework import generics, status
@@ -6,6 +7,11 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.response import Response
 
+from config.throttling import (
+    ProductCreateRateThrottle,
+    ProductDetailRateThrottle,
+    ProductListRateThrottle,
+)
 from .models import Product, ProductCategory
 from .permissions import IsFarmer, IsFarmerOrBusiness, IsProductOwner
 from .serializers import ProductDetailSerializer, ProductSerializer
@@ -25,6 +31,21 @@ PRODUCT_LIST_QUERY_PARAMS = {
     'min_available_quantity',
     'max_available_quantity',
 }
+
+PRICE_FIELD = Product._meta.get_field('price_per_unit')
+QUANTITY_FIELD = Product._meta.get_field('available_quantity')
+
+# Headroom over the widest plain representation of the model fields, so valid
+# values (including short exponent notation) are accepted while runaway input
+# is rejected before Decimal conversion.
+MAX_DECIMAL_INPUT_LENGTH = max(
+    PRICE_FIELD.max_digits, QUANTITY_FIELD.max_digits
+) + 8
+
+DECIMAL_INPUT_PATTERN = re.compile(
+    r'^[+-]?(?:(?:\d+(?:\.\d*)?)|(?:\.\d+))(?:[eE][+-]?\d+)?$',
+    re.ASCII,
+)
 
 
 class ProductPagination(PageNumberPagination):
@@ -51,18 +72,55 @@ def _positive_int_param(params, name):
     return number
 
 
-def _decimal_param(params, name):
+def _decimal_maximum(field):
+    """Largest value storable in a DecimalField with the supplied definition."""
+    quantum = Decimal(1).scaleb(-field.decimal_places)
+    return Decimal(10) ** (field.max_digits - field.decimal_places) - quantum
+
+
+def _decimal_param(params, name, field):
     value = params.get(name)
-    if value in (None, ''):
+    if value is None:
         return None
+
+    value = str(value).strip()
+    if not value:
+        return None
+
+    if len(value) > MAX_DECIMAL_INPUT_LENGTH:
+        raise ValidationError(
+            {name: f'Must be at most {MAX_DECIMAL_INPUT_LENGTH} characters.'}
+        )
 
     try:
         number = Decimal(value)
     except (InvalidOperation, TypeError, ValueError):
         raise ValidationError({name: 'Must be a valid number.'})
 
-    if not number.is_finite() or number < 0:
+    if not number.is_finite():
+        raise ValidationError({name: 'Must be a finite number.'})
+
+    if not DECIMAL_INPUT_PATTERN.fullmatch(value):
+        raise ValidationError({name: 'Must be a valid number.'})
+
+    if number < 0:
         raise ValidationError({name: 'Must be a non-negative number.'})
+
+    maximum = _decimal_maximum(field)
+    if number > maximum:
+        raise ValidationError(
+            {name: f'Must be less than or equal to {maximum:f}.'}
+        )
+
+    try:
+        exponent = number.normalize().as_tuple().exponent
+    except InvalidOperation:
+        raise ValidationError({name: 'Must be a valid number.'})
+
+    if exponent < -field.decimal_places:
+        raise ValidationError(
+            {name: f'Must have at most {field.decimal_places} decimal places.'}
+        )
 
     return number
 
@@ -75,8 +133,8 @@ def _validate_range(min_value, max_value, min_name, max_name):
 
 
 def _resolve_quantity_alias(params, primary_name, alias_name):
-    primary_value = _decimal_param(params, primary_name)
-    alias_value = _decimal_param(params, alias_name)
+    primary_value = _decimal_param(params, primary_name, QUANTITY_FIELD)
+    alias_value = _decimal_param(params, alias_name, QUANTITY_FIELD)
 
     if (
         primary_value is not None
@@ -101,11 +159,17 @@ class ProductListCreateView(generics.ListCreateAPIView):
     serializer_class = ProductSerializer
     permission_classes = [IsAuthenticated, IsFarmerOrBusiness]
     pagination_class = ProductPagination
+    throttle_classes = [ProductListRateThrottle]
 
     def get_permissions(self):
         if self.request.method == 'POST':
             return [IsAuthenticated(), IsFarmer()]
         return [IsAuthenticated(), IsFarmerOrBusiness()]
+
+    def get_throttles(self):
+        if self.request.method == 'POST':
+            return [ProductCreateRateThrottle()]
+        return [ProductListRateThrottle()]
 
     def _validated_list_filters(self):
         params = self.request.query_params
@@ -136,8 +200,8 @@ class ProductListCreateView(generics.ListCreateAPIView):
                 }
             )
 
-        min_price = _decimal_param(params, 'min_price')
-        max_price = _decimal_param(params, 'max_price')
+        min_price = _decimal_param(params, 'min_price', PRICE_FIELD)
+        max_price = _decimal_param(params, 'max_price', PRICE_FIELD)
         _validate_range(min_price, max_price, 'min_price', 'max_price')
 
         min_quantity = _resolve_quantity_alias(
@@ -148,8 +212,10 @@ class ProductListCreateView(generics.ListCreateAPIView):
         )
         _validate_range(min_quantity, max_quantity, 'min_quantity', 'max_quantity')
 
+        search = (params.get('search') or '').strip()
+
         return {
-            'search': params.get('search'),
+            'search': search or None,
             'category': category,
             'location': params.get('location'),
             'min_price': min_price,
@@ -172,7 +238,7 @@ class ProductListCreateView(generics.ListCreateAPIView):
 
         if filters['search']:
             queryset = queryset.filter(
-                name__icontains=filters['search'].strip()
+                name__icontains=filters['search']
             )
 
         if filters['category']:
@@ -210,6 +276,7 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
     """Read a product; only the owning farmer may update or delete it."""
 
     permission_classes = [IsAuthenticated, IsFarmerOrBusiness]
+    throttle_classes = [ProductDetailRateThrottle]
 
     def get_permissions(self):
         if self.request.method in SAFE_METHODS:
