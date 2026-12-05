@@ -1,4 +1,6 @@
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -10,6 +12,18 @@ User = get_user_model()
 
 LIST_URL = reverse('product-list-create')
 MY_PRODUCTS_URL = reverse('my-products')
+
+PRODUCT_LIST_LIMIT = 60
+PRODUCT_DETAIL_LIMIT = 60
+PRODUCT_CREATE_LIMIT = 30
+
+
+class MarketplaceAPITestCase(APITestCase):
+    """Clear throttle counters so one test cannot exhaust another's quota."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
 
 
 def create_user(username, role, **profile_overrides):
@@ -53,9 +67,10 @@ def detail_url(product):
     return reverse('product-detail', args=[product.pk])
 
 
-class ProductCreationTests(APITestCase):
+class ProductCreationTests(MarketplaceAPITestCase):
 
     def setUp(self):
+        super().setUp()
         self.farmer = create_user('farmer1', UserProfile.ROLE_FARMER)
         self.business = create_user('business1', UserProfile.ROLE_BUSINESS)
 
@@ -124,9 +139,10 @@ class ProductCreationTests(APITestCase):
         self.assertEqual(Product.objects.get().farmer, self.farmer.profile)
 
 
-class ProductUpdateDeleteTests(APITestCase):
+class ProductUpdateDeleteTests(MarketplaceAPITestCase):
 
     def setUp(self):
+        super().setUp()
         self.farmer = create_user('farmer1', UserProfile.ROLE_FARMER)
         self.other_farmer = create_user('farmer2', UserProfile.ROLE_FARMER)
         self.business = create_user('business1', UserProfile.ROLE_BUSINESS)
@@ -191,9 +207,10 @@ class ProductUpdateDeleteTests(APITestCase):
         self.assertEqual(product.farmer, self.farmer.profile)
 
 
-class ProductBrowsingTests(APITestCase):
+class ProductBrowsingTests(MarketplaceAPITestCase):
 
     def setUp(self):
+        super().setUp()
         self.farmer = create_user(
             'farmer1',
             UserProfile.ROLE_FARMER,
@@ -328,9 +345,10 @@ class ProductBrowsingTests(APITestCase):
         self.assertEqual(farmer_info['district'], 'Northern')
 
 
-class ProductFilteringAndPaginationTests(APITestCase):
+class ProductFilteringAndPaginationTests(MarketplaceAPITestCase):
 
     def setUp(self):
+        super().setUp()
         self.farmer = create_user('farmer1', UserProfile.ROLE_FARMER)
         self.business = create_user('business1', UserProfile.ROLE_BUSINESS)
 
@@ -492,9 +510,10 @@ class ProductFilteringAndPaginationTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
-class MarketplaceAuthenticationTests(APITestCase):
+class MarketplaceAuthenticationTests(MarketplaceAPITestCase):
 
     def setUp(self):
+        super().setUp()
         farmer = create_user('farmer1', UserProfile.ROLE_FARMER)
         self.product = create_product(farmer)
 
@@ -505,3 +524,446 @@ class MarketplaceAuthenticationTests(APITestCase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class ProductDatabaseConstraintTests(MarketplaceAPITestCase):
+    """Database constraints protect against invalid direct ORM writes."""
+
+    def setUp(self):
+        super().setUp()
+        self.farmer = create_user('farmer1', UserProfile.ROLE_FARMER)
+
+    def assert_create_rejected(self, **overrides):
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                create_product(self.farmer, **overrides)
+
+    def test_database_rejects_non_positive_available_quantity(self):
+        for value in ['0.00', '-1.00']:
+            with self.subTest(value=value):
+                self.assert_create_rejected(available_quantity=value)
+
+    def test_database_rejects_non_positive_price_per_unit(self):
+        for value in ['0.00', '-1.00']:
+            with self.subTest(value=value):
+                self.assert_create_rejected(price_per_unit=value)
+
+    def test_database_rejects_bulk_created_invalid_product(self):
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Product.objects.bulk_create(
+                    [
+                        Product(
+                            farmer=self.farmer.profile,
+                            name='Bulk Invalid Product',
+                            category='maize',
+                            available_quantity='10.00',
+                            unit='kg',
+                            price_per_unit='0.00',
+                            location='Northern Region',
+                        )
+                    ]
+                )
+
+    def test_database_requires_other_category_when_category_is_other(self):
+        self.assert_create_rejected(category='other', other_category='')
+
+    def test_database_rejects_other_category_for_regular_category(self):
+        self.assert_create_rejected(category='maize', other_category='Cassava')
+
+    def test_database_accepts_valid_other_category_product(self):
+        product = create_product(
+            self.farmer,
+            category='other',
+            other_category='Cassava',
+        )
+
+        self.assertTrue(Product.objects.filter(pk=product.pk).exists())
+
+
+class MarketplaceNumericValidationTests(MarketplaceAPITestCase):
+    """Strict bounds and formats for numeric marketplace filters."""
+
+    NUMERIC_FIELDS = (
+        'min_price',
+        'max_price',
+        'min_quantity',
+        'max_quantity',
+        'min_available_quantity',
+        'max_available_quantity',
+    )
+
+    def setUp(self):
+        super().setUp()
+        self.farmer = create_user('farmer1', UserProfile.ROLE_FARMER)
+        self.business = create_user('business1', UserProfile.ROLE_BUSINESS)
+        self.maize = create_product(
+            self.farmer,
+            name='Validation Maize',
+            price_per_unit='100.00',
+            available_quantity='50.00',
+        )
+        self.rice = create_product(
+            self.farmer,
+            name='Validation Rice',
+            category='rice',
+            price_per_unit='200.00',
+            available_quantity='100.00',
+        )
+        self.client.force_authenticate(self.business)
+
+    def assert_invalid(self, field, value):
+        response = self.client.get(LIST_URL, {field: value})
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+            response.data,
+        )
+        self.assertIn(field, response.data)
+        return response
+
+    def result_ids(self, response):
+        return {item['id'] for item in response.data['results']}
+
+    def test_valid_numeric_bounds_and_formats_are_accepted(self):
+        cases = [
+            {'min_price': '0', 'max_price': '9999999999.99'},
+            {'min_quantity': '0', 'max_quantity': '999999999999.99'},
+            {
+                'min_available_quantity': '0.01',
+                'max_available_quantity': '999999999999.99',
+            },
+            {'min_price': '1e2', 'max_quantity': '1E2'},
+            {'min_price': '1.230', 'max_quantity': '0.010'},
+            {
+                'min_quantity': '50',
+                'min_available_quantity': '50',
+                'max_quantity': '100',
+                'max_available_quantity': '100',
+            },
+        ]
+
+        for params in cases:
+            with self.subTest(params=params):
+                response = self.client.get(LIST_URL, params)
+                self.assertEqual(
+                    response.status_code,
+                    status.HTTP_200_OK,
+                    response.data,
+                )
+
+    def test_malformed_numeric_inputs_are_rejected(self):
+        malformed_values = [
+            'abc',
+            '1,000',
+            '1_000',
+            '1.2.3',
+            '--1',
+            '1e',
+            'e5',
+            '0x10',
+            '١٢٣',
+        ]
+
+        for field in self.NUMERIC_FIELDS:
+            for value in malformed_values:
+                with self.subTest(field=field, value=value):
+                    self.assert_invalid(field, value)
+
+    def test_nan_and_infinity_are_rejected(self):
+        non_finite_values = [
+            'NaN',
+            'nan',
+            'sNaN',
+            'Infinity',
+            'inf',
+            '-Infinity',
+        ]
+
+        for field in self.NUMERIC_FIELDS:
+            for value in non_finite_values:
+                with self.subTest(field=field, value=value):
+                    self.assert_invalid(field, value)
+
+    def test_negative_values_are_rejected(self):
+        for field in self.NUMERIC_FIELDS:
+            for value in ['-0.01', '-1', '-9999999999.99']:
+                with self.subTest(field=field, value=value):
+                    self.assert_invalid(field, value)
+
+    def test_excessively_long_values_are_rejected(self):
+        for field in self.NUMERIC_FIELDS:
+            for value in ['9' * 100, '1' + '0' * 100]:
+                with self.subTest(field=field, length=len(value)):
+                    response = self.assert_invalid(field, value)
+                    self.assertIn('at most', str(response.data[field]))
+
+    def test_values_above_model_maximum_are_rejected(self):
+        cases = [
+            ('min_price', '10000000000'),
+            ('max_price', '10000000000'),
+            ('min_quantity', '1000000000000'),
+            ('max_quantity', '1000000000000'),
+            ('min_available_quantity', '1000000000000'),
+            ('max_available_quantity', '1000000000000'),
+        ]
+
+        for field, value in cases:
+            with self.subTest(field=field, value=value):
+                response = self.assert_invalid(field, value)
+                self.assertIn('less than or equal', str(response.data[field]))
+
+    def test_excessive_exponents_are_rejected(self):
+        for field in self.NUMERIC_FIELDS:
+            for value in ['1e1000000', '1e-100', '1e99999999999999999999']:
+                with self.subTest(field=field, value=value):
+                    self.assert_invalid(field, value)
+
+    def test_too_many_decimal_places_are_rejected(self):
+        for field in self.NUMERIC_FIELDS:
+            for value in ['1.234', '1.999']:
+                with self.subTest(field=field, value=value):
+                    response = self.assert_invalid(field, value)
+                    self.assertIn(
+                        'decimal places',
+                        str(response.data[field]),
+                    )
+
+    def test_conflicting_min_and_max_values_are_rejected(self):
+        cases = [
+            ({'min_price': '200', 'max_price': '100'}, 'min_price'),
+            ({'min_quantity': '100', 'max_quantity': '50'}, 'min_quantity'),
+            (
+                {
+                    'min_available_quantity': '100',
+                    'max_available_quantity': '50',
+                },
+                'min_quantity',
+            ),
+            (
+                {
+                    'min_quantity': '50',
+                    'min_available_quantity': '60',
+                },
+                'min_quantity',
+            ),
+            (
+                {
+                    'max_quantity': '100',
+                    'max_available_quantity': '90',
+                },
+                'max_quantity',
+            ),
+        ]
+
+        for params, error_field in cases:
+            with self.subTest(params=params):
+                response = self.client.get(LIST_URL, params)
+                self.assertEqual(
+                    response.status_code,
+                    status.HTTP_400_BAD_REQUEST,
+                    response.data,
+                )
+                self.assertIn(error_field, response.data)
+
+    def test_whitespace_only_search_is_ignored(self):
+        unfiltered = self.client.get(LIST_URL)
+        whitespace = self.client.get(LIST_URL, {'search': '   '})
+        empty = self.client.get(LIST_URL, {'search': ''})
+
+        self.assertEqual(whitespace.status_code, status.HTTP_200_OK)
+        self.assertEqual(empty.status_code, status.HTTP_200_OK)
+        expected_ids = self.result_ids(unfiltered)
+        self.assertEqual(self.result_ids(whitespace), expected_ids)
+        self.assertEqual(self.result_ids(empty), expected_ids)
+
+    def test_search_input_is_trimmed(self):
+        response = self.client.get(
+            LIST_URL,
+            {'search': '  validation maize  '},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.result_ids(response), {self.maize.id})
+
+
+class ProductFarmerInfoPrivacyTests(MarketplaceAPITestCase):
+    """Farmer contact details are only visible to authorised viewers."""
+
+    def setUp(self):
+        super().setUp()
+        self.farmer = create_user(
+            'farmer1',
+            UserProfile.ROLE_FARMER,
+            full_name='Kwame Farmer',
+            phone='+12025550111',
+            address='12 Farm Road',
+            district='Northern',
+        )
+        self.other_farmer = create_user('farmer2', UserProfile.ROLE_FARMER)
+        self.business = create_user('business1', UserProfile.ROLE_BUSINESS)
+        self.product = create_product(self.farmer, name='Protected Maize')
+
+    def test_business_can_view_farmer_contact_details(self):
+        self.client.force_authenticate(self.business)
+
+        response = self.client.get(detail_url(self.product))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        farmer_info = response.data['farmer_info']
+        self.assertEqual(farmer_info['id'], self.farmer.profile.id)
+        self.assertEqual(farmer_info['username'], 'farmer1')
+        self.assertEqual(farmer_info['full_name'], 'Kwame Farmer')
+        self.assertEqual(farmer_info['phone'], '+12025550111')
+        self.assertEqual(farmer_info['address'], '12 Farm Road')
+        self.assertEqual(farmer_info['district'], 'Northern')
+
+    def test_other_farmer_cannot_view_private_contact_details(self):
+        self.client.force_authenticate(self.other_farmer)
+
+        response = self.client.get(detail_url(self.product))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        farmer_info = response.data['farmer_info']
+        self.assertEqual(farmer_info['id'], self.farmer.profile.id)
+        self.assertEqual(farmer_info['username'], 'farmer1')
+        self.assertEqual(farmer_info['district'], 'Northern')
+        for field in ['full_name', 'phone', 'address']:
+            with self.subTest(field=field):
+                self.assertNotIn(field, farmer_info)
+
+    def test_owner_can_view_own_contact_details(self):
+        self.client.force_authenticate(self.farmer)
+
+        response = self.client.get(detail_url(self.product))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        farmer_info = response.data['farmer_info']
+        self.assertEqual(farmer_info['full_name'], 'Kwame Farmer')
+        self.assertEqual(farmer_info['phone'], '+12025550111')
+        self.assertEqual(farmer_info['address'], '12 Farm Road')
+
+    def test_product_list_does_not_expose_contact_details(self):
+        self.client.force_authenticate(self.business)
+
+        response = self.client.get(LIST_URL)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data['results'])
+        for item in response.data['results']:
+            with self.subTest(product=item['id']):
+                self.assertNotIn('farmer_info', item)
+                self.assertNotIn('full_name', item)
+                self.assertNotIn('phone', item)
+                self.assertNotIn('address', item)
+
+    def test_inactive_product_does_not_leak_contact_details(self):
+        inactive = create_product(self.farmer, name='Hidden Maize', is_active=False)
+
+        for viewer in [self.other_farmer, self.business]:
+            with self.subTest(viewer=viewer.username):
+                self.client.force_authenticate(viewer)
+                response = self.client.get(detail_url(inactive))
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+                self.assertNotIn('farmer_info', response.data)
+
+
+class MarketplaceThrottlingTests(MarketplaceAPITestCase):
+    """Marketplace endpoints enforce independent, per-user throttles."""
+
+    def setUp(self):
+        super().setUp()
+        self.farmer = create_user('farmer1', UserProfile.ROLE_FARMER)
+        self.business = create_user('business1', UserProfile.ROLE_BUSINESS)
+        self.product = create_product(self.farmer)
+
+    def test_product_list_is_throttled_per_user(self):
+        self.client.force_authenticate(self.business)
+
+        for _ in range(PRODUCT_LIST_LIMIT):
+            response = self.client.get(LIST_URL)
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        throttled = self.client.get(LIST_URL)
+        self.assertEqual(
+            throttled.status_code, status.HTTP_429_TOO_MANY_REQUESTS
+        )
+        self.assertIn('detail', throttled.data)
+
+        # Other users have their own quota.
+        other_business = create_user('business2', UserProfile.ROLE_BUSINESS)
+        self.client.force_authenticate(other_business)
+        self.assertEqual(
+            self.client.get(LIST_URL).status_code, status.HTTP_200_OK
+        )
+
+        # The detail scope is independent from the list scope.
+        self.assertEqual(
+            self.client.get(detail_url(self.product)).status_code,
+            status.HTTP_200_OK,
+        )
+
+    def test_product_detail_is_throttled_per_user(self):
+        self.client.force_authenticate(self.business)
+
+        for _ in range(PRODUCT_DETAIL_LIMIT):
+            response = self.client.get(detail_url(self.product))
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        throttled = self.client.get(detail_url(self.product))
+        self.assertEqual(
+            throttled.status_code, status.HTTP_429_TOO_MANY_REQUESTS
+        )
+        self.assertIn('detail', throttled.data)
+
+        # The list scope is independent from the detail scope.
+        self.assertEqual(
+            self.client.get(LIST_URL).status_code, status.HTTP_200_OK
+        )
+
+    def test_product_creation_is_throttled_per_farmer(self):
+        self.client.force_authenticate(self.farmer)
+
+        for index in range(PRODUCT_CREATE_LIMIT):
+            response = self.client.post(
+                LIST_URL,
+                product_payload(name=f'Throttle Product {index}'),
+                format='json',
+            )
+            self.assertEqual(
+                response.status_code, status.HTTP_201_CREATED, response.data
+            )
+
+        throttled = self.client.post(
+            LIST_URL,
+            product_payload(name='Throttled Product'),
+            format='json',
+        )
+        self.assertEqual(
+            throttled.status_code, status.HTTP_429_TOO_MANY_REQUESTS
+        )
+        self.assertIn('detail', throttled.data)
+        self.assertEqual(
+            Product.objects.filter(name='Throttled Product').count(), 0
+        )
+
+        # Read scopes remain available after the creation quota is exhausted.
+        self.assertEqual(
+            self.client.get(LIST_URL).status_code, status.HTTP_200_OK
+        )
+        self.assertEqual(
+            self.client.get(detail_url(self.product)).status_code,
+            status.HTTP_200_OK,
+        )
+
+        # Other farmers have their own creation quota.
+        other_farmer = create_user('farmer2', UserProfile.ROLE_FARMER)
+        self.client.force_authenticate(other_farmer)
+        self.assertEqual(
+            self.client.post(
+                LIST_URL,
+                product_payload(name='Other Farmer Product'),
+                format='json',
+            ).status_code,
+            status.HTTP_201_CREATED,
+        )

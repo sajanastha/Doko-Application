@@ -237,6 +237,17 @@ class OrderListingTests(APITestCase):
         ids = {item['id'] for item in response.data}
         self.assertEqual(ids, {self.order.pk})
 
+    def test_invalid_status_filter_is_rejected(self):
+        self.client.force_authenticate(self.business)
+        response = self.client.get(f'{MY_ORDERS_URL}?status=not-a-status')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('status', response.data)
+
+        self.client.force_authenticate(self.farmer)
+        response = self.client.get(f'{INCOMING_URL}?status=not-a-status')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('status', response.data)
+
     def test_farmer_sees_only_orders_for_own_products(self):
         self.client.force_authenticate(self.farmer)
 

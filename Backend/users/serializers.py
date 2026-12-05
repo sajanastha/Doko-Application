@@ -269,6 +269,15 @@ class UserLoginSerializer(TokenObtainPairSerializer):
             attrs[self.username_field] = (
                 user.username if user else normalized_email
             )
+        else:
+            # Django's default username lookup is case-sensitive. Resolve a
+            # case-insensitive match to the stored username so "farmer2" can
+            # authenticate as "Farmer2" without changing JWT/auth rules.
+            # Only resolve when the match is unambiguous.
+            if not User.objects.filter(username=identifier).exists():
+                matches = User.objects.filter(username__iexact=identifier)
+                if matches.count() == 1:
+                    attrs[self.username_field] = matches.first().username
 
         attrs.pop('email', None)
         data = super().validate(attrs)

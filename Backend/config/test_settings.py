@@ -9,6 +9,8 @@ DATABASES = {
     }
 }
 
-# The marketplace migration has not been generated yet. Let Django create
-# tables directly from the model during tests, without running makemigrations.
-MIGRATION_MODULES = {'marketplace': None, 'orders': None}
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels.layers.InMemoryChannelLayer',
+    }
+}

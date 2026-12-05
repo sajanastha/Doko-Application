@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import generics, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -26,9 +27,19 @@ class StatusFilterMixin:
 
     def filter_by_status(self, queryset):
         value = self.request.query_params.get('status')
-        if value:
-            queryset = queryset.filter(status=value)
-        return queryset
+        if not value:
+            return queryset
+
+        allowed_statuses = {choice.value for choice in OrderStatus}
+        if value not in allowed_statuses:
+            raise ValidationError({
+                'status': (
+                    'Invalid status. Expected one of: '
+                    + ', '.join(sorted(allowed_statuses))
+                    + '.'
+                ),
+            })
+        return queryset.filter(status=value)
 
 
 class OrderCreateView(generics.CreateAPIView):

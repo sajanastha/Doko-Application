@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from api.models import UserProfile
 from .models import Product, ProductCategory
+from .permissions import can_view_farmer_contact_details
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -89,7 +90,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
 
 class ProductDetailSerializer(ProductSerializer):
-    """Detail representation including farmer contact/profile information."""
+    """Detail representation with role-appropriate farmer profile information."""
 
     farmer_info = serializers.SerializerMethodField()
 
@@ -98,12 +99,25 @@ class ProductDetailSerializer(ProductSerializer):
 
     def get_farmer_info(self, obj):
         profile = obj.farmer
-        user = profile.user
-        return {
+        request = self.context.get('request')
+        viewer = getattr(request, 'user', None)
+
+        # Public information is safe to show to every marketplace participant.
+        farmer_info = {
             'id': profile.id,
-            'username': user.username,
-            'full_name': profile.full_name,
-            'phone': profile.phone,
-            'address': profile.address,
+            'username': profile.user.username,
             'district': profile.district,
         }
+
+        # Private contact details are only exposed to the owning farmer and to
+        # business accounts that need them to communicate about the product.
+        if can_view_farmer_contact_details(viewer, profile):
+            farmer_info.update(
+                {
+                    'full_name': profile.full_name,
+                    'phone': profile.phone,
+                    'address': profile.address,
+                }
+            )
+
+        return farmer_info
