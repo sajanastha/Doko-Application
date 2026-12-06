@@ -3,12 +3,12 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/animated_bottom_nav.dart';
-import '../../../core/widgets/profile_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../marketplace/controllers/orders_controller.dart';
 import '../../marketplace/controllers/products_controller.dart';
 import '../../marketplace/models/order_model.dart';
+import '../widgets/farm_profile_view.dart';
 import '../widgets/stat_card.dart';
 import 'incoming_orders_screen.dart';
 import 'produce_inventory_screen.dart';
@@ -27,7 +27,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
     _FarmerHomeContent(onNavigateTab: _onTabTap),
     const ProduceInventoryScreen(showBackButton: false),
     const IncomingOrdersScreen(showBackButton: false),
-    const _MyFarmScreen(),
+    FarmProfileView(onOpenOrders: () => _onTabTap(2)),
   ];
 
   final List<BottomNavItem> _navItems = [
@@ -380,123 +380,6 @@ class _FarmerHomeContent extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// "My Farm" tab — the farmer's real profile from GET /api/users/profile/.
-class _MyFarmScreen extends StatelessWidget {
-  const _MyFarmScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = context.watch<AuthController>();
-    final profile = auth.profile ?? const <String, dynamic>{};
-
-    String v(String key) {
-      final value = (profile[key] as String? ?? '').trim();
-      return value.isEmpty ? '—' : value;
-    }
-
-    final title = auth.fullName.isEmpty ? 'My Farm' : "${auth.fullName}'s Farm";
-    final place = [profile['address'], profile['district']]
-        .whereType<String>()
-        .where((s) => s.trim().isNotEmpty)
-        .join(', ');
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('My Farm', style: AppTextStyles.h2),
-              const SizedBox(height: 24),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 32,
-                      backgroundColor: AppColors.primaryLight.withValues(alpha: 0.2),
-                      child: Icon(Icons.agriculture_outlined, size: 32, color: AppColors.primaryDark),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(title, style: AppTextStyles.h3),
-                          const SizedBox(height: 4),
-                          Text(place.isEmpty ? '—' : place, style: AppTextStyles.bodySmall),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Edit profile',
-                      icon: Icon(Icons.edit_outlined, color: AppColors.textSecondary),
-                      onPressed: () => showEditProfileSheet(
-                        context,
-                        title: 'Edit farm details',
-                        fields: const [
-                          ProfileField('full_name', 'Full name'),
-                          ProfileField('phone', 'Phone', keyboardType: TextInputType.phone),
-                          ProfileField('address', 'Farm location'),
-                          ProfileField('district', 'District'),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text('Farm details', style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              _detailRow('Name', v('full_name')),
-              _detailRow('Email', v('email')),
-              _detailRow('Phone', v('phone')),
-              _detailRow('Location', v('address')),
-              _detailRow('District', v('district')),
-              const SizedBox(height: 28),
-              OutlinedButton.icon(
-                onPressed: () => confirmLogout(context),
-                icon: const Icon(Icons.logout, size: 18),
-                label: const Text('Log out'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.error),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _detailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(label, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
-          ),
-          Flexible(
-            child: Text(value, textAlign: TextAlign.right, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
-          ),
-        ],
       ),
     );
   }

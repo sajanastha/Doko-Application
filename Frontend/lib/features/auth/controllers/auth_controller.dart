@@ -15,6 +15,23 @@ class AuthController extends ChangeNotifier {
   Map<String, dynamic>? profile; // from GET /api/users/profile/
   String? _username;
 
+  // Farm facts shown on the farmer's "My Farm" profile. The backend has no
+  // fields for these yet, so they live in the app (reset on logout/restart).
+  String farmAcres = '110';
+  String farmStock = '4';
+  String farmStockLabel = 'Stock'; // e.g. Cows, Beehives, Plants
+
+  void updateFarmStats({
+    required String acres,
+    required String stock,
+    required String stockLabel,
+  }) {
+    farmAcres = acres;
+    farmStock = stock;
+    farmStockLabel = stockLabel;
+    notifyListeners();
+  }
+
   bool get isLoggedIn => role != null;
   bool get isFarmer => role == 'farmer';
   bool get isBusiness => role == 'business';
@@ -125,6 +142,9 @@ class AuthController extends ChangeNotifier {
     profile = null;
     _username = null;
     errorMessage = null;
+    farmAcres = '110';
+    farmStock = '4';
+    farmStockLabel = 'Stock';
     notifyListeners();
   }
 }
