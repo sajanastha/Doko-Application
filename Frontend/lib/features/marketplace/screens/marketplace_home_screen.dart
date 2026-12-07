@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/animated_bottom_nav.dart';
-import '../../../core/widgets/profile_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -13,6 +12,7 @@ import '../models/farm_model.dart';
 import '../models/order_model.dart';
 import '../widgets/produce_card.dart';
 import '../widgets/farm_card.dart';
+import '../widgets/business_profile_view.dart';
 import 'browse_screen.dart';
 import 'produce_detail_screen.dart';
 
@@ -30,7 +30,7 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
     _MarketplaceHomeContent(onNavigateTab: (index) => setState(() => _currentIndex = index)),
     const BrowseScreen(initialTabIndex: 1, showBackButton: false),
     const _BusinessOrdersScreen(),
-    const _BusinessAccountScreen(),
+    BusinessProfileView(onOpenOrders: () => _onTabTap(2)),
   ];
 
   final List<BottomNavItem> _navItems = [
@@ -571,124 +571,6 @@ class _OrderCard extends StatelessWidget {
                 ),
               ],
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// --------------------------------------------------------------- Account
-
-class _BusinessAccountScreen extends StatelessWidget {
-  const _BusinessAccountScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = context.watch<AuthController>();
-    final profile = auth.profile ?? const <String, dynamic>{};
-
-    String v(String key) {
-      final value = (profile[key] as String? ?? '').trim();
-      return value.isEmpty ? '—' : value;
-    }
-
-    final shopName = (profile['company_name'] as String? ?? '').trim();
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Account', style: AppTextStyles.h2),
-              const SizedBox(height: 24),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 32,
-                      backgroundColor: AppColors.primaryLight.withValues(alpha: 0.2),
-                      child: Icon(Icons.storefront_outlined, size: 32, color: AppColors.primaryDark),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(shopName.isEmpty ? auth.displayName : shopName, style: AppTextStyles.h3),
-                          const SizedBox(height: 4),
-                          Text(v('company_address'), style: AppTextStyles.bodySmall),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Edit profile',
-                      icon: Icon(Icons.edit_outlined, color: AppColors.textSecondary),
-                      onPressed: () => showEditProfileSheet(
-                        context,
-                        title: 'Edit shop details',
-                        fields: const [
-                          ProfileField('full_name', 'Owner name'),
-                          ProfileField('company_name', 'Shop name'),
-                          ProfileField('business_type', 'Business type'),
-                          ProfileField('company_address', 'Shop address'),
-                          ProfileField('phone', 'Phone', keyboardType: TextInputType.phone),
-                          ProfileField('contact_number', 'Contact number', keyboardType: TextInputType.phone),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text('Shop information', style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              _detailRow('Shop name', v('company_name')),
-              _detailRow('Owner', v('full_name')),
-              _detailRow('Email', v('email')),
-              _detailRow('Phone', v('phone')),
-              _detailRow('Contact number', v('contact_number')),
-              _detailRow('Address', v('company_address')),
-              _detailRow('Business type', v('business_type')),
-              const SizedBox(height: 28),
-              OutlinedButton.icon(
-                onPressed: () => confirmLogout(context),
-                icon: const Icon(Icons.logout, size: 18),
-                label: const Text('Log out'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.error),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _detailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(label, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
-          ),
-          Flexible(
-            child: Text(value, textAlign: TextAlign.right, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
           ),
         ],
       ),
