@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/asset_photo.dart';
 import '../models/farm_model.dart';
 
 /// Farm profile card — used both in the dashboard's horizontal "Farms
@@ -24,14 +25,20 @@ class FarmCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              height: 88,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
-                borderRadius: BorderRadius.circular(12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                height: 88,
+                width: double.infinity,
+                child: AssetPhoto(
+                  names: const ['cover_page', 'cover', 'coverpage', 'cover_photo'],
+                  fallback: Container(
+                    color: AppColors.surfaceMuted,
+                    alignment: Alignment.center,
+                    child: Icon(Icons.landscape_outlined, color: AppColors.primaryLight, size: 30),
+                  ),
+                ),
               ),
-              child: Icon(Icons.landscape_outlined, color: AppColors.primaryLight, size: 30),
             ),
             const SizedBox(height: 8),
             Text(farm.name, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),

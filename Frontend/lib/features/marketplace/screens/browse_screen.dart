@@ -8,13 +8,10 @@ import '../controllers/products_controller.dart';
 import '../models/farm_model.dart';
 import '../widgets/produce_card.dart';
 import '../widgets/farm_card.dart';
+import 'farm_public_profile_screen.dart';
 import 'produce_detail_screen.dart';
 
-/// Full Browse screen — the "look at farms OR products" view reached via
-/// "View all" on the dashboard. Products render as a 2-column grid
-/// (better for comparing many items at once); Farms render as a
-/// full-width vertical list.
-///
+
 /// Data comes from the backend: the search box and the filter menu call
 /// GET /api/marketplace/products/ with `search` and `category`.
 class BrowseScreen extends StatefulWidget {
@@ -219,7 +216,13 @@ class _BrowseScreenState extends State<BrowseScreen> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         itemCount: farms.length,
         separatorBuilder: (_, __) => const SizedBox(height: 14),
-        itemBuilder: (context, i) => FarmCard(farm: farms[i], onTap: () {}),
+        itemBuilder: (context, i) => FarmCard(
+          farm: farms[i],
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => FarmPublicProfileScreen(farm: farms[i])),
+          ),
+        ),
       ),
     );
   }

@@ -14,6 +14,7 @@ import '../widgets/produce_card.dart';
 import '../widgets/farm_card.dart';
 import '../widgets/business_profile_view.dart';
 import 'browse_screen.dart';
+import 'farm_public_profile_screen.dart';
 import 'produce_detail_screen.dart';
 
 class MarketplaceHomeScreen extends StatefulWidget {
@@ -299,7 +300,14 @@ class _MarketplaceHomeContent extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: farms.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (context, i) => FarmCard(farm: farms[i], width: 200, onTap: () => onNavigateTab(1)),
+        itemBuilder: (context, i) => FarmCard(
+          farm: farms[i],
+          width: 200,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => FarmPublicProfileScreen(farm: farms[i])),
+          ),
+        ),
       ),
     );
   }
