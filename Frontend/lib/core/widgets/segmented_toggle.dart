@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 
@@ -48,12 +49,20 @@ class SegmentedToggle extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(options[i].icon, size: 16, color: selected ? AppColors.textOnDark : AppColors.textSecondary),
+                    Icon(
+                      options[i].icon,
+                      size: 16,
+                      color: selected
+                          ? AppColors.textOnDark
+                          : AppColors.textSecondary,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       options[i].label,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: selected ? AppColors.textOnDark : AppColors.textSecondary,
+                        color: selected
+                            ? AppColors.textOnDark
+                            : AppColors.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

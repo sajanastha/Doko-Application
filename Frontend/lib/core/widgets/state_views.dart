@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 
@@ -13,7 +14,10 @@ class LoadingView extends StatelessWidget {
       child: SizedBox(
         height: 26,
         width: 26,
-        child: CircularProgressIndicator(strokeWidth: 2.6, color: AppColors.primaryDark),
+        child: CircularProgressIndicator(
+          strokeWidth: 2.6,
+          color: AppColors.primaryDark,
+        ),
       ),
     );
   }
@@ -33,9 +37,17 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_outlined, size: 40, color: AppColors.textSecondary),
+            const Icon(
+              Icons.cloud_off_outlined,
+              size: 40,
+              color: AppColors.textSecondary,
+            ),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center, style: AppTextStyles.bodyMedium),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyMedium,
+            ),
             const SizedBox(height: 12),
             OutlinedButton(
               onPressed: onRetry,
@@ -57,7 +69,12 @@ class EmptyView extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  const EmptyView({super.key, required this.icon, required this.title, this.subtitle});
+  const EmptyView({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -67,9 +84,18 @@ class EmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: AppColors.textSecondary.withValues(alpha: 0.5)),
+            Icon(
+              icon,
+              size: 48,
+              color: AppColors.textSecondary.withValues(alpha: 0.5),
+            ),
             const SizedBox(height: 12),
-            Text(title, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+            Text(
+              title,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
             if (subtitle != null) ...[
               const SizedBox(height: 6),
               Text(
@@ -90,7 +116,11 @@ class RefreshableList extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final Widget child;
 
-  const RefreshableList({super.key, required this.onRefresh, required this.child});
+  const RefreshableList({
+    super.key,
+    required this.onRefresh,
+    required this.child,
+  });
 
   @override
   Widget build(BuildContext context) {

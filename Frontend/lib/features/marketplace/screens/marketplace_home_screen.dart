@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/animated_bottom_nav.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../auth/controllers/auth_controller.dart';
+import '../../chat/controllers/conversations_controller.dart';
+import '../../chat/screens/messages_screen.dart';
 import '../controllers/orders_controller.dart';
 import '../controllers/products_controller.dart';
 import '../models/farm_model.dart';
@@ -28,17 +31,41 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
   int _currentIndex = 0;
 
   late final List<Widget> _screens = [
-    _MarketplaceHomeContent(onNavigateTab: (index) => setState(() => _currentIndex = index)),
+    _MarketplaceHomeContent(
+      onNavigateTab: (index) => setState(() => _currentIndex = index),
+    ),
     const BrowseScreen(initialTabIndex: 1, showBackButton: false),
     const _BusinessOrdersScreen(),
+    const MessagesScreen(showBackButton: false),
     BusinessProfileView(onOpenOrders: () => _onTabTap(2)),
   ];
 
   final List<BottomNavItem> _navItems = [
-    BottomNavItem(icon: Icons.storefront_outlined, activeIcon: Icons.storefront, label: 'Browse'),
-    BottomNavItem(icon: Icons.eco_outlined, activeIcon: Icons.eco, label: 'Farmers'),
-    BottomNavItem(icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long, label: 'Orders'),
-    BottomNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Account'),
+    BottomNavItem(
+      icon: Icons.storefront_outlined,
+      activeIcon: Icons.storefront,
+      label: 'Browse',
+    ),
+    BottomNavItem(
+      icon: Icons.eco_outlined,
+      activeIcon: Icons.eco,
+      label: 'Farmers',
+    ),
+    BottomNavItem(
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long,
+      label: 'Orders',
+    ),
+    BottomNavItem(
+      icon: Icons.forum_outlined,
+      activeIcon: Icons.forum,
+      label: 'Messages',
+    ),
+    BottomNavItem(
+      icon: Icons.person_outline,
+      activeIcon: Icons.person,
+      label: 'Account',
+    ),
   ];
 
   @override
@@ -53,18 +80,19 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
 
   void _onTabTap(int index) {
     setState(() => _currentIndex = index);
-    // Refresh orders whenever the user opens that tab.
+    // Refresh data whenever the user opens that tab.
     if (index == 2) context.read<OrdersController>().loadMyOrders();
+    if (index == 3) {
+      final profileId = context.read<AuthController>().profileId;
+      context.read<ConversationsController>().load(currentProfileId: profileId);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
+      body: IndexedStack(index: _currentIndex, children: _screens),
       bottomNavigationBar: AnimatedBottomNav(
         currentIndex: _currentIndex,
         onTap: _onTabTap,
@@ -99,11 +127,19 @@ class _MarketplaceHomeContent extends StatelessWidget {
               const SizedBox(height: 20),
               _buildSummary(products, farms.length),
               const SizedBox(height: 20),
-              _buildSectionHeader(context, 'Fresh produce for you', destination: const BrowseScreen(initialTabIndex: 0)),
+              _buildSectionHeader(
+                context,
+                'Fresh produce for you',
+                destination: const BrowseScreen(initialTabIndex: 0),
+              ),
               const SizedBox(height: 12),
               _buildProduceRow(context, products),
               const SizedBox(height: 28),
-              _buildSectionHeader(context, 'Farms near you', onTap: () => onNavigateTab(1)),
+              _buildSectionHeader(
+                context,
+                'Farms near you',
+                onTap: () => onNavigateTab(1),
+              ),
               const SizedBox(height: 12),
               _buildFarmsRow(products, farms),
               const SizedBox(height: 24),
@@ -137,7 +173,11 @@ class _MarketplaceHomeContent extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.border),
             ),
-            child: const Icon(Icons.notifications_none_rounded, color: AppColors.textPrimary, size: 22),
+            child: const Icon(
+              Icons.notifications_none_rounded,
+              color: AppColors.textPrimary,
+              size: 22,
+            ),
           ),
         ],
       ),
@@ -151,7 +191,9 @@ class _MarketplaceHomeContent extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const BrowseScreen(initialTabIndex: 0)),
+          MaterialPageRoute(
+            builder: (_) => const BrowseScreen(initialTabIndex: 0),
+          ),
         ),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -165,7 +207,12 @@ class _MarketplaceHomeContent extends StatelessWidget {
               Icon(Icons.search, color: AppColors.textSecondary, size: 20),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('Search produce or farmers', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+                child: Text(
+                  'Search produce or farmers',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
               ),
               Icon(Icons.tune, size: 18, color: AppColors.textSecondary),
             ],
@@ -205,8 +252,12 @@ class _MarketplaceHomeContent extends StatelessWidget {
                   Text(
                     products.isLoading && count == 0
                         ? 'Loading produce...'
-                        : (count == 1 ? '1 listing available today' : '$count listings available today'),
-                    style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                        : (count == 1
+                              ? '1 listing available today'
+                              : '$count listings available today'),
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -222,23 +273,48 @@ class _MarketplaceHomeContent extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionHeader(BuildContext context, String title, {Widget? destination, VoidCallback? onTap}) {
+  Widget _buildSectionHeader(
+    BuildContext context,
+    String title, {
+    Widget? destination,
+    VoidCallback? onTap,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            title,
+            style: AppTextStyles.bodyLarge.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           GestureDetector(
-            onTap: onTap ?? () {
-              if (destination != null) {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => destination));
-              }
-            },
+            onTap:
+                onTap ??
+                () {
+                  if (destination != null) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => destination),
+                    );
+                  }
+                },
             child: Row(
               children: [
-                Text('View all', style: AppTextStyles.bodySmall.copyWith(color: AppColors.primaryDark, fontWeight: FontWeight.w600)),
-                Icon(Icons.chevron_right, size: 16, color: AppColors.primaryDark),
+                Text(
+                  'View all',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.primaryDark,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right,
+                  size: 16,
+                  color: AppColors.primaryDark,
+                ),
               ],
             ),
           ),
@@ -256,13 +332,19 @@ class _MarketplaceHomeContent extends StatelessWidget {
     if (products.error != null && items.isEmpty) {
       return SizedBox(
         height: 140,
-        child: ErrorView(message: products.error!, onRetry: () => products.loadProducts(keepFilters: true)),
+        child: ErrorView(
+          message: products.error!,
+          onRetry: () => products.loadProducts(keepFilters: true),
+        ),
       );
     }
     if (items.isEmpty) {
       return const SizedBox(
         height: 120,
-        child: EmptyView(icon: Icons.eco_outlined, title: 'No produce listed yet'),
+        child: EmptyView(
+          icon: Icons.eco_outlined,
+          title: 'No produce listed yet',
+        ),
       );
     }
 
@@ -277,7 +359,9 @@ class _MarketplaceHomeContent extends StatelessWidget {
           produce: items[i],
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => ProduceDetailScreen(produce: items[i])),
+            MaterialPageRoute(
+              builder: (_) => ProduceDetailScreen(produce: items[i]),
+            ),
           ),
         ),
       ),
@@ -290,7 +374,10 @@ class _MarketplaceHomeContent extends StatelessWidget {
         height: 100,
         child: products.isLoading
             ? const LoadingView()
-            : const EmptyView(icon: Icons.landscape_outlined, title: 'No farms yet'),
+            : const EmptyView(
+                icon: Icons.landscape_outlined,
+                title: 'No farms yet',
+              ),
       );
     }
     return SizedBox(
@@ -305,7 +392,9 @@ class _MarketplaceHomeContent extends StatelessWidget {
           width: 200,
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => FarmPublicProfileScreen(farm: farms[i])),
+            MaterialPageRoute(
+              builder: (_) => FarmPublicProfileScreen(farm: farms[i]),
+            ),
           ),
         ),
       ),
@@ -354,8 +443,12 @@ class _BusinessOrdersScreen extends StatelessWidget {
                       unselectedLabelColor: AppColors.textSecondary,
                       indicatorColor: AppColors.primaryDark,
                       indicatorWeight: 3,
-                      labelStyle: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w600),
-                      unselectedLabelStyle: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w500),
+                      labelStyle: AppTextStyles.bodySmall.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                      unselectedLabelStyle: AppTextStyles.bodySmall.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
                       tabs: const [
                         Tab(text: 'All'),
                         Tab(text: 'Pending'),
@@ -367,9 +460,18 @@ class _BusinessOrdersScreen extends StatelessWidget {
                       child: TabBarView(
                         children: [
                           _OrdersList(orders: orders, filter: (o) => true),
-                          _OrdersList(orders: orders, filter: (o) => o.isPending),
-                          _OrdersList(orders: orders, filter: (o) => o.isAccepted),
-                          _OrdersList(orders: orders, filter: (o) => o.isClosed),
+                          _OrdersList(
+                            orders: orders,
+                            filter: (o) => o.isPending,
+                          ),
+                          _OrdersList(
+                            orders: orders,
+                            filter: (o) => o.isAccepted,
+                          ),
+                          _OrdersList(
+                            orders: orders,
+                            filter: (o) => o.isClosed,
+                          ),
                         ],
                       ),
                     ),
@@ -392,9 +494,14 @@ class _OrdersList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (orders.isLoadingMine && orders.myOrders.isEmpty) return const LoadingView();
+    if (orders.isLoadingMine && orders.myOrders.isEmpty) {
+      return const LoadingView();
+    }
     if (orders.errorMine != null && orders.myOrders.isEmpty) {
-      return ErrorView(message: orders.errorMine!, onRetry: orders.loadMyOrders);
+      return ErrorView(
+        message: orders.errorMine!,
+        onRetry: orders.loadMyOrders,
+      );
     }
 
     final items = orders.myOrders.where(filter).toList();
@@ -439,9 +546,14 @@ class _OrderCard extends StatelessWidget {
   }
 
   Future<void> _run(BuildContext context, String action, String done) async {
-    final error = await context.read<OrdersController>().act(order, action, asFarmer: false);
+    final error = await context.read<OrdersController>().act(
+      order,
+      action,
+      asFarmer: false,
+    );
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error ?? done)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error ?? done)));
   }
 
   Future<void> _confirmCancel(BuildContext context) async {
@@ -451,12 +563,20 @@ class _OrderCard extends StatelessWidget {
         title: const Text('Cancel this order?'),
         content: Text('${order.productName} · ${order.quantityLabel}'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Cancel order')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep it'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Cancel order'),
+          ),
         ],
       ),
     );
-    if (yes == true && context.mounted) await _run(context, 'cancel', 'Order cancelled');
+    if (yes == true && context.mounted) {
+      await _run(context, 'cancel', 'Order cancelled');
+    }
   }
 
   void _showDetails(BuildContext context) {
@@ -464,9 +584,22 @@ class _OrderCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary))),
+          Expanded(
+            child: Text(
+              label,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
           Flexible(
-            child: Text(value, textAlign: TextAlign.right, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),
@@ -475,7 +608,9 @@ class _OrderCard extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (_) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
@@ -502,7 +637,9 @@ class _OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final farm = order.farmerUsername.contains('@') ? order.farmerUsername.split('@').first : order.farmerUsername;
+    final farm = order.farmerUsername.contains('@')
+        ? order.farmerUsername.split('@').first
+        : order.farmerUsername;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -520,8 +657,16 @@ class _OrderCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(order.productName, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
-                    Text('$farm · ${order.quantityLabel}', style: AppTextStyles.caption),
+                    Text(
+                      order.productName,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      '$farm · ${order.quantityLabel}',
+                      style: AppTextStyles.caption,
+                    ),
                   ],
                 ),
               ),
@@ -531,7 +676,10 @@ class _OrderCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              Text(order.priceLabel, style: AppTextStyles.price.copyWith(fontSize: 16)),
+              Text(
+                order.priceLabel,
+                style: AppTextStyles.price.copyWith(fontSize: 16),
+              ),
               const Spacer(),
               Text(_info, style: AppTextStyles.caption),
             ],
@@ -547,7 +695,9 @@ class _OrderCard extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.primaryDark,
                     side: const BorderSide(color: AppColors.primaryDark),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
               ),
@@ -559,7 +709,9 @@ class _OrderCard extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.error,
                       side: const BorderSide(color: AppColors.error),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     child: const Text('Cancel'),
                   ),
@@ -568,12 +720,15 @@ class _OrderCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => _run(context, 'complete', 'Marked as received'),
+                    onPressed: () =>
+                        _run(context, 'complete', 'Marked as received'),
                     icon: const Icon(Icons.check, size: 16),
                     label: const Text('Received'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryDark,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                   ),
                 ),

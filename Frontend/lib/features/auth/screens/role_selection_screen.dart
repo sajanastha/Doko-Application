@@ -1,33 +1,42 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
+import '../user_role.dart';
+import 'business_profile_screen.dart';
+import 'farmer_profile_screen.dart';
 import 'login_screen.dart';
-import 'register_screen.dart';
-
-enum UserRole { shopOwner, farmer }
 
 /// First screen shown when someone taps "Register" from the login screen.
 /// Matches the reference layout: logo header, hero photo with a location
 /// badge, headline, and two selectable role cards that decide which
-/// registration form (shop owner vs farmer) comes next.
+/// profile form comes next.
 class RoleSelectionScreen extends StatefulWidget {
-  const RoleSelectionScreen({super.key});
+  final bool completingProfile;
+
+  const RoleSelectionScreen({super.key, this.completingProfile = false});
 
   @override
   State<RoleSelectionScreen> createState() => _RoleSelectionScreenState();
 }
 
 class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
-  // Defaults to shopOwner, matching the reference image where "I own a
-  // shop" appears pre-selected.
-  UserRole _selectedRole = UserRole.shopOwner;
+  UserRole? _selectedRole;
 
   void _onContinuePressed() {
+    final selectedRole = _selectedRole;
+    if (selectedRole == null) return;
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => RegisterScreen(initialRole: _selectedRole)),
+      MaterialPageRoute(
+        builder: (_) => selectedRole == UserRole.farmer
+            ? FarmerProfileScreen(completingProfile: widget.completingProfile)
+            : BusinessProfileScreen(
+                completingProfile: widget.completingProfile,
+              ),
+      ),
     );
   }
 
@@ -51,62 +60,75 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Local farmers. Local shops. Fair prices. Fresh produce.',
-                style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                'Local farmers. Local businesses. Fair prices. Fresh produce.',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 28),
+              if (widget.completingProfile) ...[
+                Text(
+                  'Choose the profile that best describes your work.',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               Text(AppStrings.chooseRole, style: AppTextStyles.h3),
               const SizedBox(height: 12),
               _RoleOptionCard(
                 icon: Icons.storefront_outlined,
-                title: AppStrings.roleShopOwner,
+                title: AppStrings.roleBusiness,
                 subtitle: AppStrings.roleShopOwnerSubtitle,
-                selected: _selectedRole == UserRole.shopOwner,
-                onTap: () => setState(() => _selectedRole = UserRole.shopOwner),
+                selected: _selectedRole == UserRole.business,
+                onTap: () => setState(() => _selectedRole = UserRole.business),
               ),
               const SizedBox(height: 12),
               _RoleOptionCard(
                 icon: Icons.eco_outlined,
-                title: AppStrings.roleFarmer,
+                title: 'Farmer',
                 subtitle: AppStrings.roleFarmerSubtitle,
                 selected: _selectedRole == UserRole.farmer,
                 onTap: () => setState(() => _selectedRole = UserRole.farmer),
               ),
               const SizedBox(height: 24),
               CustomButton(
-                label: _selectedRole == UserRole.shopOwner
-                    ? AppStrings.continueAsShopOwner
-                    : AppStrings.continueAsFarmer,
+                label: _selectedRole == UserRole.farmer
+                    ? AppStrings.continueAsFarmer
+                    : AppStrings.continueLabel,
                 icon: Icons.arrow_forward,
-                onPressed: _onContinuePressed,
+                onPressed: _selectedRole == null ? null : _onContinuePressed,
               ),
-              const SizedBox(height: 16),
-              Center(
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    );
-                  },
-                  child: Text.rich(
-                    TextSpan(
-                      style: AppTextStyles.bodySmall,
-                      children: [
-                        const TextSpan(text: 'Already part of doko? '),
-                        TextSpan(
-                          text: 'Sign in',
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.primaryDark,
-                            fontWeight: FontWeight.w700,
-                            decoration: TextDecoration.underline,
+              if (!widget.completingProfile) ...[
+                const SizedBox(height: 16),
+                Center(
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      );
+                    },
+                    child: Text.rich(
+                      TextSpan(
+                        style: AppTextStyles.bodySmall,
+                        children: [
+                          const TextSpan(text: 'Already part of doko? '),
+                          TextSpan(
+                            text: 'Sign in',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.primaryDark,
+                              fontWeight: FontWeight.w700,
+                              decoration: TextDecoration.underline,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -170,7 +192,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               left: 12,
               bottom: 12,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.9),
                   borderRadius: BorderRadius.circular(20),
@@ -178,11 +203,17 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.location_on_outlined, size: 14, color: AppColors.primaryDark),
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 14,
+                      color: AppColors.primaryDark,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       'From farms around you',
-                      style: AppTextStyles.caption.copyWith(color: AppColors.textPrimary),
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                   ],
                 ),
@@ -220,7 +251,9 @@ class _RoleOptionCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryLight.withOpacity(0.25) : AppColors.surface,
+          color: selected
+              ? AppColors.primaryLight.withOpacity(0.25)
+              : AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected ? AppColors.primaryDark : AppColors.border,
@@ -235,7 +268,12 @@ class _RoleOptionCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
+                  Text(
+                    title,
+                    style: AppTextStyles.bodyLarge.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: 2),
                   Text(subtitle, style: AppTextStyles.bodySmall),
                 ],

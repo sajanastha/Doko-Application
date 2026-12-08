@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
@@ -54,7 +55,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(auth.errorMessage ?? AppStrings.somethingWentWrong)),
+        SnackBar(
+          content: Text(auth.errorMessage ?? AppStrings.somethingWentWrong),
+        ),
+      );
+      return;
+    }
+
+    if (auth.needsProfileSetup) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const RoleSelectionScreen(completingProfile: true),
+        ),
       );
       return;
     }
@@ -64,7 +77,9 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => auth.isFarmer ? const FarmerDashboardScreen() : const MarketplaceHomeScreen(),
+        builder: (_) => auth.isFarmer
+            ? const FarmerDashboardScreen()
+            : const MarketplaceHomeScreen(),
       ),
     );
   }
@@ -88,7 +103,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 6),
                     Text(
                       AppStrings.welcomeBackSubtitle,
-                      style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 28),
 
@@ -107,11 +124,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       prefixIcon: Icons.lock_outline,
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                          _obscurePassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
                           size: 20,
                           color: AppColors.textSecondary,
                         ),
-                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                        onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -127,11 +148,15 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Checkbox(
                                 value: _rememberMe,
                                 activeColor: AppColors.primary,
-                                onChanged: (v) => setState(() => _rememberMe = v ?? false),
+                                onChanged: (v) =>
+                                    setState(() => _rememberMe = v ?? false),
                               ),
                             ),
                             const SizedBox(width: 6),
-                            Text(AppStrings.rememberMe, style: AppTextStyles.bodySmall),
+                            Text(
+                              AppStrings.rememberMe,
+                              style: AppTextStyles.bodySmall,
+                            ),
                           ],
                         ),
                         GestureDetector(
@@ -165,7 +190,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     CustomButton(
                       label: 'Sign in with Google',
                       isOutlined: true,
-                      icon: Icons.g_mobiledata, // swap for a proper Google logo asset
+                      icon: Icons
+                          .g_mobiledata, // swap for a proper Google logo asset
                       onPressed: () {},
                     ),
                     const SizedBox(height: 12),
@@ -184,7 +210,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         onTap: () {
                           Navigator.pushReplacement(
                             context,
-                            MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
+                            MaterialPageRoute(
+                              builder: (_) => const RoleSelectionScreen(),
+                            ),
                           );
                         },
                         child: Text.rich(
@@ -224,17 +252,17 @@ class _LoginScreenState extends State<LoginScreen> {
         fit: StackFit.expand,
         children: [
           // --- The banner photo itself ---
-          Image.asset(
-            'assets/images/login-image.jpg',
-            fit: BoxFit.cover,
-          ),
+          Image.asset('assets/images/login-image.jpg', fit: BoxFit.cover),
           // --- Gradient overlay so white text stays readable ---
           Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0xCC1B5E20)], // fades to primaryDark
+                colors: [
+                  Colors.transparent,
+                  Color(0xCC1B5E20),
+                ], // fades to primaryDark
                 stops: [0.4, 1.0],
               ),
             ),
@@ -249,12 +277,17 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 Text(
                   AppStrings.appName,
-                  style: AppTextStyles.h1.copyWith(color: AppColors.textOnDark, fontSize: 32),
+                  style: AppTextStyles.h1.copyWith(
+                    color: AppColors.textOnDark,
+                    fontSize: 32,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   AppStrings.appTagline,
-                  style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDark.withOpacity(0.9)),
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textOnDark.withOpacity(0.9),
+                  ),
                 ),
               ],
             ),

@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
+import '../../auth/controllers/auth_controller.dart';
+import '../../chat/controllers/conversations_controller.dart';
+import '../../chat/screens/chat_screen.dart';
 import '../controllers/orders_controller.dart';
 import '../controllers/products_controller.dart';
 import '../models/produce_model.dart';
+import '../widgets/produce_photo.dart';
 
 /// Produce detail screen — the destination for tapping a ProduceCard.
 ///
@@ -27,6 +32,7 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
   int _selectedOptionIndex = 0;
   double _quantity = 1;
   bool _isOrdering = false;
+  bool _isOpeningChat = false;
   Map<String, dynamic>? _farmerInfo;
 
   ProduceModel get _selected => _options[_selectedOptionIndex];
@@ -47,7 +53,11 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
   List<ProduceModel> _buildOptions() {
     final all = context.read<ProductsController>().products;
     final sameName = all
-        .where((p) => p.name.trim().toLowerCase() == widget.produce.name.trim().toLowerCase())
+        .where(
+          (p) =>
+              p.name.trim().toLowerCase() ==
+              widget.produce.name.trim().toLowerCase(),
+        )
         .toList();
     // Always include the product that was tapped, and show it first.
     final others = sameName.where((p) => p.id != widget.produce.id).toList()
@@ -76,6 +86,46 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
     _loadFarmerInfo();
   }
 
+  Future<void> _messageFarmer() async {
+    final currentProfileId = context.read<AuthController>().profileId;
+    final farmerId = _farmerInfo?['id'];
+    final participantId = farmerId is int
+        ? farmerId
+        : int.tryParse('$farmerId');
+    if (currentProfileId == null || participantId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Farmer details are not available yet.')),
+      );
+      return;
+    }
+
+    setState(() => _isOpeningChat = true);
+    final conversations = context.read<ConversationsController>();
+    final conversation = await conversations.openProductConversation(
+      participantId: participantId,
+      productId: _selected.id,
+      currentProfileId: currentProfileId,
+    );
+    if (!mounted) return;
+    setState(() => _isOpeningChat = false);
+
+    if (conversation == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            conversations.actionError ?? 'Could not start the conversation.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ChatScreen(conversation: conversation)),
+    );
+  }
+
   Future<void> _placeOrder() async {
     if (_quantity <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -92,7 +142,8 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
     setState(() => _isOrdering = false);
 
     if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
       return;
     }
 
@@ -126,11 +177,16 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
                   children: [
                     Text(p.name, style: AppTextStyles.h1),
                     const SizedBox(height: 6),
-                    Text(p.priceLabel, style: AppTextStyles.price.copyWith(fontSize: 22)),
+                    Text(
+                      p.priceLabel,
+                      style: AppTextStyles.price.copyWith(fontSize: 22),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       '${p.stockLabel} · ${p.categoryLabel}',
-                      style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                     if (p.description.isNotEmpty) ...[
                       const SizedBox(height: 12),
@@ -146,10 +202,15 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
                       _options.length > 1
                           ? 'Same produce from other farmers. Choose who to buy from.'
                           : 'No other farmer is selling this right now.',
-                      style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 12),
-                    ...List.generate(_options.length, (i) => _buildPriceOptionCard(i)),
+                    ...List.generate(
+                      _options.length,
+                      (i) => _buildPriceOptionCard(i),
+                    ),
 
                     const SizedBox(height: 24),
                     Row(
@@ -180,7 +241,10 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
       child: Row(
         children: [
-          IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
+          IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.pop(context),
+          ),
         ],
       ),
     );
@@ -191,17 +255,11 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
-        child: Image.asset(
-          _selected.imageAsset,
+        child: ProducePhoto(
+          produce: _selected,
           height: 200,
           width: double.infinity,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Container(
-            height: 200,
-            width: double.infinity,
-            color: AppColors.surfaceMuted,
-            child: Icon(Icons.eco_outlined, color: AppColors.primaryLight, size: 50),
-          ),
+          iconSize: 50,
         ),
       ),
     );
@@ -211,10 +269,10 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
     final info = _farmerInfo;
     final name = (info?['full_name'] as String? ?? '').trim();
     final phone = (info?['phone'] as String? ?? '').trim();
-    final place = [info?['address'], info?['district']]
-        .whereType<String>()
-        .where((s) => s.trim().isNotEmpty)
-        .join(', ');
+    final place = [
+      info?['address'],
+      info?['district'],
+    ].whereType<String>().where((s) => s.trim().isNotEmpty).join(', ');
 
     return Container(
       width: double.infinity,
@@ -229,7 +287,11 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
           CircleAvatar(
             radius: 20,
             backgroundColor: AppColors.surfaceMuted,
-            child: Icon(Icons.agriculture_outlined, color: AppColors.primaryDark, size: 20),
+            child: Icon(
+              Icons.agriculture_outlined,
+              color: AppColors.primaryDark,
+              size: 20,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -238,13 +300,34 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
               children: [
                 Text(
                   name.isNotEmpty ? name : _selected.farmName,
-                  style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700),
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 if (place.isNotEmpty || _selected.location.isNotEmpty)
-                  Text(place.isNotEmpty ? place : _selected.location, style: AppTextStyles.caption),
+                  Text(
+                    place.isNotEmpty ? place : _selected.location,
+                    style: AppTextStyles.caption,
+                  ),
                 if (phone.isNotEmpty) Text(phone, style: AppTextStyles.caption),
               ],
             ),
+          ),
+          IconButton(
+            tooltip: 'Message farmer',
+            onPressed: _isOpeningChat || _farmerInfo == null
+                ? null
+                : _messageFarmer,
+            icon: _isOpeningChat
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(
+                    Icons.chat_bubble_outline,
+                    color: AppColors.primaryDark,
+                  ),
           ),
         ],
       ),
@@ -262,27 +345,52 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: selected ? AppColors.primaryLight.withValues(alpha: 0.15) : AppColors.surface,
+            color: selected
+                ? AppColors.primaryLight.withValues(alpha: 0.15)
+                : AppColors.surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: selected ? AppColors.primaryDark : AppColors.border, width: selected ? 1.3 : 0.6),
+            border: Border.all(
+              color: selected ? AppColors.primaryDark : AppColors.border,
+              width: selected ? 1.3 : 0.6,
+            ),
           ),
           child: Row(
             children: [
-              Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: selected ? AppColors.primaryDark : AppColors.border, size: 20),
+              Icon(
+                selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                color: selected ? AppColors.primaryDark : AppColors.border,
+                size: 20,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(option.farmName, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                    Text(
+                      option.farmName,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     Text(option.location, style: AppTextStyles.caption),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: AppColors.surfaceMuted, borderRadius: BorderRadius.circular(20)),
-                child: Text(option.priceLabel, style: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceMuted,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  option.priceLabel,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
           ),
@@ -291,7 +399,8 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
     );
   }
 
-  String _qtyText(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+  String _qtyText(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
   Widget _buildQuantityStepper() {
     return Row(
@@ -305,7 +414,9 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
           child: Center(
             child: Text(
               '${_qtyText(_quantity)} ${_selected.unit}',
-              style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700),
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),
@@ -315,7 +426,9 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
             setState(() => _quantity = next);
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('That is all the farmer has in stock.')),
+              const SnackBar(
+                content: Text('That is all the farmer has in stock.'),
+              ),
             );
           }
         }),
@@ -329,7 +442,10 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(color: AppColors.surfaceMuted, borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceMuted,
+          borderRadius: BorderRadius.circular(8),
+        ),
         child: Icon(icon, size: 16, color: AppColors.primaryDark),
       ),
     );
@@ -351,7 +467,10 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('Total', style: AppTextStyles.caption),
-                Text('Rs ${_totalPrice.toStringAsFixed(0)}', style: AppTextStyles.price.copyWith(fontSize: 20)),
+                Text(
+                  'Rs ${_totalPrice.toStringAsFixed(0)}',
+                  style: AppTextStyles.price.copyWith(fontSize: 20),
+                ),
               ],
             ),
             const SizedBox(width: 16),

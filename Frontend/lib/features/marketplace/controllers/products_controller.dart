@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/services/api_service.dart';
 import '../models/produce_model.dart';
 
@@ -9,6 +10,7 @@ class ProductsController extends ChangeNotifier {
   // --- Browse list (active products from all farmers) ---
   List<ProduceModel> products = [];
   bool isLoading = false;
+  bool hasLoadedProducts = false;
   String? error;
   String search = '';
   String? category;
@@ -16,9 +18,15 @@ class ProductsController extends ChangeNotifier {
   // --- Farmer's own listings ---
   List<ProduceModel> myProducts = [];
   bool isLoadingMine = false;
+  bool hasLoadedMine = false;
   String? errorMine;
 
-  Future<void> loadProducts({String? search, String? category, bool keepFilters = false}) async {
+  Future<void> loadProducts({
+    String? search,
+    String? category,
+    bool keepFilters = false,
+  }) async {
+    if (isLoading) return;
     if (!keepFilters) {
       this.search = search ?? '';
       this.category = category;
@@ -27,8 +35,12 @@ class ProductsController extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      final rows = await _api.listProducts(search: this.search, category: this.category);
+      final rows = await _api.listProducts(
+        search: this.search,
+        category: this.category,
+      );
       products = rows.map(ProduceModel.fromJson).toList();
+      hasLoadedProducts = true;
     } on ApiException catch (e) {
       error = e.message;
     } catch (_) {
@@ -39,12 +51,14 @@ class ProductsController extends ChangeNotifier {
   }
 
   Future<void> loadMyProducts() async {
+    if (isLoadingMine) return;
     isLoadingMine = true;
     errorMine = null;
     notifyListeners();
     try {
       final rows = await _api.myProducts();
       myProducts = rows.map(ProduceModel.fromJson).toList();
+      hasLoadedMine = true;
     } on ApiException catch (e) {
       errorMine = e.message;
     } catch (_) {
@@ -55,12 +69,26 @@ class ProductsController extends ChangeNotifier {
   }
 
   /// Returns null on success, or an error message.
-  Future<String?> saveProduct({String? id, required Map<String, dynamic> body}) async {
+  Future<String?> saveProduct({
+    String? id,
+    required Map<String, dynamic> body,
+    List<int>? imageBytes,
+    String? imageFilename,
+  }) async {
     try {
       if (id == null) {
-        await _api.createProduct(body);
+        await _api.createProduct(
+          body,
+          imageBytes: imageBytes,
+          imageFilename: imageFilename,
+        );
       } else {
-        await _api.updateProduct(id, body);
+        await _api.updateProduct(
+          id,
+          body,
+          imageBytes: imageBytes,
+          imageFilename: imageFilename,
+        );
       }
       await loadMyProducts();
       return null;
@@ -75,12 +103,28 @@ class ProductsController extends ChangeNotifier {
   Future<String?> deleteProduct(String id) async {
     try {
       await _api.deleteProduct(id);
+      myProducts.removeWhere((product) => product.id == id);
+      notifyListeners();
       await loadMyProducts();
       return null;
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
       return 'Something went wrong. Please try again.';
+    }
+  }
+
+  /// Shows or hides one of the farmer's listings without opening the editor.
+  /// Returns null on success, or an error message.
+  Future<String?> setProductActive(ProduceModel product, bool active) async {
+    try {
+      await _api.updateProduct(product.id, {'is_active': active});
+      await loadMyProducts();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Could not update this listing.';
     }
   }
 
@@ -99,6 +143,8 @@ class ProductsController extends ChangeNotifier {
     myProducts = [];
     error = null;
     errorMine = null;
+    hasLoadedProducts = false;
+    hasLoadedMine = false;
     search = '';
     category = null;
     notifyListeners();
