@@ -5,7 +5,7 @@ from django.db import models
 from django.db.models import Q
 
 from api.models import UserProfile
-from marketplace.models import Product, QuantityUnit
+from marketplace.models import Product
 
 
 class OrderStatus(models.TextChoices):
@@ -41,7 +41,7 @@ class Order(models.Model):
         decimal_places=2,
         validators=[MinValueValidator(Decimal('0.01'))],
     )
-    unit = models.CharField(max_length=10, choices=QuantityUnit.choices)
+    unit = models.CharField(max_length=50)
     unit_price = models.DecimalField(max_digits=12, decimal_places=2)
     total_price = models.DecimalField(
         max_digits=20,

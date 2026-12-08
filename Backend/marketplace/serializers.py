@@ -18,6 +18,7 @@ class ProductSerializer(serializers.ModelSerializer):
     farmer_username = serializers.CharField(
         source='farmer.user.username', read_only=True
     )
+    remove_image = serializers.BooleanField(write_only=True, required=False)
 
     class Meta:
         model = Product
@@ -33,6 +34,8 @@ class ProductSerializer(serializers.ModelSerializer):
             'price_per_unit',
             'location',
             'description',
+            'image',
+            'remove_image',
             'is_active',
             'created_at',
             'updated_at',
@@ -62,6 +65,15 @@ class ProductSerializer(serializers.ModelSerializer):
         if category and category != ProductCategory.OTHER:
             attrs['other_category'] = ''
 
+        unit = attrs.get('unit')
+        if unit is not None:
+            unit = ' '.join(unit.split())
+            if not unit:
+                raise serializers.ValidationError(
+                    {'unit': 'This field may not be blank.'}
+                )
+            attrs['unit'] = unit
+
         quantity = attrs.get('available_quantity')
         if quantity is not None and quantity <= Decimal('0'):
             raise serializers.ValidationError(
@@ -86,7 +98,19 @@ class ProductSerializer(serializers.ModelSerializer):
             )
 
         validated_data.pop('farmer', None)
+        validated_data.pop('remove_image', None)
         return Product.objects.create(farmer=profile, **validated_data)
+
+    def update(self, instance, validated_data):
+        remove_image = validated_data.pop('remove_image', False)
+        new_image = validated_data.get('image')
+
+        if instance.image and (new_image or remove_image):
+            instance.image.delete(save=False)
+            if not new_image:
+                instance.image = None
+
+        return super().update(instance, validated_data)
 
 
 class ProductDetailSerializer(ProductSerializer):

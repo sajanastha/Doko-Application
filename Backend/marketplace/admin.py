@@ -15,7 +15,7 @@ class ProductAdmin(admin.ModelAdmin):
         'is_active',
         'created_at',
     )
-    list_filter = ('category', 'unit', 'is_active')
+    list_filter = ('category', 'is_active')
     search_fields = (
         'name',
         'description',
