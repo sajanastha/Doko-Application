@@ -1,6 +1,12 @@
+from io import BytesIO
+import tempfile
+
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django.test import override_settings
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -21,6 +27,10 @@ def farmer_payload(**overrides):
         'phone': '+1234567890',
         'address': '12 Farm Road',
         'district': 'Northern',
+        'farm_name': 'Green Valley Farm',
+        'products_produced': 'Tomatoes, spinach',
+        'product_categories': 'Vegetables',
+        'farmer_description': 'Family-run farm focused on fresh produce.',
     }
     data.update(overrides)
     return data
@@ -37,6 +47,8 @@ def business_payload(**overrides):
         'business_type': 'Grain exporter',
         'company_address': '45 Market Street',
         'contact_number': '+1987654321',
+        'products_interested': 'Maize, honey',
+        'business_description': 'Local grocery serving the neighborhood.',
     }
     data.update(overrides)
     return data
@@ -65,6 +77,13 @@ class RegistrationTests(APITestCase):
         self.assertEqual(profile.phone, '+1234567890')
         self.assertEqual(profile.address, '12 Farm Road')
         self.assertEqual(profile.district, 'Northern')
+        self.assertEqual(profile.farm_name, 'Green Valley Farm')
+        self.assertEqual(profile.products_produced, 'Tomatoes, spinach')
+        self.assertEqual(profile.product_categories, 'Vegetables')
+        self.assertEqual(
+            profile.farmer_description,
+            'Family-run farm focused on fresh produce.',
+        )
 
         self.assertEqual(response.data['username'], 'farmer1')
         self.assertEqual(response.data['role'], 'farmer')
@@ -84,6 +103,11 @@ class RegistrationTests(APITestCase):
         self.assertEqual(profile.business_type, 'Grain exporter')
         self.assertEqual(profile.company_address, '45 Market Street')
         self.assertEqual(profile.contact_number, '+1987654321')
+        self.assertEqual(profile.products_interested, 'Maize, honey')
+        self.assertEqual(
+            profile.business_description,
+            'Local grocery serving the neighborhood.',
+        )
 
         self.assertNotIn('district', response.data)
 
@@ -134,6 +158,40 @@ class RegistrationTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('password', response.data)
+
+    def test_invalid_phone_number_is_rejected(self):
+        response = self.client.post(
+            reverse('farmer-register'),
+            farmer_payload(phone='not-a-number'),
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('phone', response.data)
+
+    def test_farmer_registration_stores_optional_profile_image(self):
+        image_buffer = BytesIO()
+        Image.new('RGB', (2, 2), color='green').save(image_buffer, format='PNG')
+        image_buffer.seek(0)
+        upload = SimpleUploadedFile(
+            'farm.png',
+            image_buffer.read(),
+            content_type='image/png',
+        )
+
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.post(
+                    reverse('farmer-register'),
+                    {**farmer_payload(), 'farmer_image': upload},
+                    format='multipart',
+                )
+
+                self.assertEqual(
+                    response.status_code, status.HTTP_201_CREATED, response.data
+                )
+                profile = UserProfile.objects.get(user__username='farmer1')
+                self.assertTrue(profile.farmer_image.name.endswith('farm.png'))
 
     def test_missing_role_specific_fields_are_rejected(self):
         for url, field in [
@@ -278,6 +336,118 @@ class LoginTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
+class ProfileSetupTests(APITestCase):
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='legacyuser',
+            email='legacy@example.com',
+            password=PASSWORD,
+        )
+        tokens = self.client.post(
+            reverse('login'),
+            {'username': 'legacyuser', 'password': PASSWORD},
+            format='json',
+        ).data
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {tokens['access']}"
+        )
+
+    def test_setup_status_reports_unselected_role(self):
+        response = self.client.get(reverse('profile-setup'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.data['role'])
+        self.assertEqual(response.data['username'], 'legacyuser')
+
+    def test_user_can_create_one_selected_profile(self):
+        response = self.client.post(
+            reverse('profile-setup'),
+            {
+                'role': 'farmer',
+                'full_name': 'Legacy Farmer',
+                'phone': '+1234567890',
+                'address': 'Farm Road',
+                'district': 'West',
+                'farm_name': 'Legacy Farm',
+                'products_produced': 'Apples',
+                'product_categories': 'Fruit',
+                'farmer_description': 'Small orchard.',
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(response.data['role'], 'farmer')
+        self.assertEqual(response.data['farm_name'], 'Legacy Farm')
+        self.assertEqual(
+            UserProfile.objects.filter(user=self.user).count(),
+            1,
+        )
+
+        second_response = self.client.post(
+            reverse('profile-setup'),
+            {
+                'role': 'business',
+                'full_name': 'Legacy Farmer',
+                'phone': '+1234567890',
+                'company_name': 'Shop',
+                'business_type': 'Shop',
+                'company_address': 'Market Road',
+                'contact_number': '+1234567890',
+            },
+            format='json',
+        )
+        self.assertEqual(
+            second_response.status_code, status.HTTP_409_CONFLICT
+        )
+        self.assertEqual(
+            UserProfile.objects.get(user=self.user).role,
+            UserProfile.ROLE_FARMER,
+        )
+
+    def test_setup_requires_a_valid_role_and_role_fields(self):
+        for payload in [
+            {
+                'full_name': 'Legacy User',
+                'phone': '+1234567890',
+            },
+            {
+                'role': 'other',
+                'full_name': 'Legacy User',
+                'phone': '+1234567890',
+            },
+            {
+                'role': 'farmer',
+                'full_name': 'Legacy User',
+                'phone': 'invalid',
+                'address': 'Farm Road',
+                'district': 'West',
+                'farm_name': 'Legacy Farm',
+            },
+        ]:
+            with self.subTest(payload=payload):
+                response = self.client.post(
+                    reverse('profile-setup'), payload, format='json'
+                )
+                self.assertEqual(
+                    response.status_code, status.HTTP_400_BAD_REQUEST
+                )
+        self.assertFalse(UserProfile.objects.filter(user=self.user).exists())
+
+    def test_setup_requires_authentication(self):
+        self.client.credentials()
+        response = self.client.post(
+            reverse('profile-setup'),
+            {'role': 'farmer'},
+            format='json',
+        )
+        self.assertEqual(
+            response.status_code, status.HTTP_401_UNAUTHORIZED
+        )
+
+
 class ProfilePermissionTests(APITestCase):
 
     def setUp(self):
@@ -351,13 +521,61 @@ class ProfilePermissionTests(APITestCase):
         farmer_response = self.client.get(reverse('profile'))
         self.assertEqual(farmer_response.status_code, status.HTTP_200_OK)
         self.assertIn('district', farmer_response.data)
+        self.assertEqual(farmer_response.data['farm_name'], 'Green Valley Farm')
+        self.assertEqual(
+            farmer_response.data['products_produced'], 'Tomatoes, spinach'
+        )
         self.assertNotIn('company_name', farmer_response.data)
 
         self.authenticate(self.business_tokens)
         business_response = self.client.get(reverse('profile'))
         self.assertEqual(business_response.status_code, status.HTTP_200_OK)
         self.assertIn('company_name', business_response.data)
+        self.assertEqual(
+            business_response.data['products_interested'], 'Maize, honey'
+        )
         self.assertNotIn('district', business_response.data)
+
+    def test_profile_updates_save_role_specific_details_on_own_profile(self):
+        self.authenticate(self.farmer_tokens)
+        farmer_update = self.client.patch(
+            reverse('profile'),
+            {
+                'farm_name': 'New Farm',
+                'products_produced': 'Apples',
+                'product_categories': 'Fruit',
+                'farmer_description': 'Organic orchard.',
+            },
+            format='json',
+        )
+        self.assertEqual(
+            farmer_update.status_code, status.HTTP_200_OK, farmer_update.data
+        )
+        self.assertEqual(farmer_update.data['farm_name'], 'New Farm')
+        self.assertEqual(
+            UserProfile.objects.get(user__username='farmer1').farmer_description,
+            'Organic orchard.',
+        )
+
+        self.authenticate(self.business_tokens)
+        business_update = self.client.patch(
+            reverse('profile'),
+            {
+                'products_interested': 'Tea',
+                'business_description': 'Restaurant sourcing local produce.',
+            },
+            format='json',
+        )
+        self.assertEqual(
+            business_update.status_code, status.HTTP_200_OK, business_update.data
+        )
+        self.assertEqual(business_update.data['products_interested'], 'Tea')
+        self.assertEqual(
+            UserProfile.objects.get(
+                user__username='business1'
+            ).business_description,
+            'Restaurant sourcing local produce.',
+        )
 
     def test_cross_role_access_is_forbidden(self):
         self.authenticate(self.business_tokens)
