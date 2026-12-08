@@ -52,6 +52,11 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
           'Contact number',
           keyboardType: TextInputType.phone,
         ),
+        ProfileField(
+          'products_interested',
+          'Products interested in purchasing',
+        ),
+        ProfileField('business_description', 'Business description'),
       ],
     );
   }
@@ -70,6 +75,8 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
         : (auth.displayName.isNotEmpty ? auth.displayName : 'Your shop');
     final type = raw('business_type');
     final address = raw('company_address');
+    final description = raw('business_description');
+    final businessImage = raw('business_image');
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -97,20 +104,35 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(17),
-                          child: AssetPhoto(
-                            names: const ['shop_logo', 'logo', 'business_logo'],
-                            fallback: Container(
-                              color: AppColors.primaryLight.withValues(
-                                alpha: 0.18,
-                              ),
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.storefront_outlined,
-                                size: 34,
-                                color: AppColors.primaryDark,
-                              ),
-                            ),
-                          ),
+                          child: businessImage.isEmpty
+                              ? AssetPhoto(
+                                  names: const [
+                                    'shop_logo',
+                                    'logo',
+                                    'business_logo',
+                                  ],
+                                  fallback: Container(
+                                    color: AppColors.primaryLight.withValues(
+                                      alpha: 0.18,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: const Icon(
+                                      Icons.storefront_outlined,
+                                      size: 34,
+                                      color: AppColors.primaryDark,
+                                    ),
+                                  ),
+                                )
+                              : Image.network(
+                                  businessImage,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(
+                                        Icons.storefront_outlined,
+                                        size: 34,
+                                        color: AppColors.primaryDark,
+                                      ),
+                                ),
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -161,7 +183,9 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Buying fresh produce straight from local farmers.',
+                    description.isEmpty
+                        ? 'Buying fresh produce straight from local farmers.'
+                        : description,
                     style: AppTextStyles.bodyMedium,
                   ),
                   const SizedBox(height: 16),
@@ -269,6 +293,8 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
             _InfoRow('Shop name', v('company_name')),
             _InfoRow('Business type', v('business_type')),
             _InfoRow('Address', v('company_address')),
+            _InfoRow('Products interested in', v('products_interested')),
+            _InfoRow('Description', v('business_description')),
           ],
         ),
       ],

@@ -8,6 +8,7 @@ import 'core/services/api_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/controllers/auth_controller.dart';
 import 'features/auth/screens/login_screen.dart';
+import 'features/auth/screens/role_selection_screen.dart';
 import 'features/auth/screens/welcome_screen.dart';
 import 'features/chat/controllers/conversations_controller.dart';
 import 'features/farmer_dashboard/screens/dashboard_screen.dart';
@@ -105,6 +106,9 @@ class _StartupGateState extends State<_StartupGate> {
     if (_loading) return const _SplashScreen();
 
     final auth = context.watch<AuthController>();
+    if (auth.needsProfileSetup) {
+      return const RoleSelectionScreen(completingProfile: true);
+    }
     if (auth.isFarmer) return const FarmerDashboardScreen();
     if (auth.isBusiness) return const MarketplaceHomeScreen();
     return const WelcomeScreen();

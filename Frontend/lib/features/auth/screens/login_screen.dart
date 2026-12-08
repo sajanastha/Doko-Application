@@ -62,6 +62,16 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    if (auth.needsProfileSetup) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const RoleSelectionScreen(completingProfile: true),
+        ),
+      );
+      return;
+    }
+
     // Role comes straight from the /api/users/login/ response —
     // 'farmer' or 'business', matching UserProfile.ROLE_CHOICES exactly.
     Navigator.pushReplacement(
