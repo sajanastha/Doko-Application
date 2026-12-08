@@ -9,6 +9,7 @@ import 'package:assignment2_doko/features/chat/models/conversation_model.dart';
 import 'package:assignment2_doko/features/marketplace/models/order_model.dart';
 import 'package:assignment2_doko/features/marketplace/models/produce_model.dart';
 import 'package:assignment2_doko/features/auth/screens/role_selection_screen.dart';
+import 'package:assignment2_doko/features/chat/screens/report_localizations.dart';
 
 void main() {
   setUp(() {
@@ -156,5 +157,15 @@ void main() {
     expect(message.isMine(9), isFalse);
     expect(message.isRead, isTrue);
     expect(message.content, 'Is 50 kg available?');
+  });
+
+  test('report form strings support English and Nepali', () {
+    const english = ReportLocalizations(Locale('en'));
+    const nepali = ReportLocalizations(Locale('ne'));
+
+    expect(english.t('reportUser'), 'Report user');
+    expect(english.t('payment'), 'Payment issues');
+    expect(nepali.t('reportUser'), 'प्रयोगकर्ता रिपोर्ट गर्नुहोस्');
+    expect(nepali.t('payment'), 'भुक्तानी समस्या');
   });
 }

@@ -398,6 +398,40 @@ class ApiService {
     await _request('POST', '/chat/conversations/$conversationId/read/');
   }
 
+  /// Sends a profile report and only the evidence explicitly chosen by the
+  /// reporter. Chat messages are never included.
+  Future<Map<String, dynamic>> createReport({
+    required int reportedUserId,
+    required String category,
+    required String description,
+    List<({String filename, List<int> bytes})> evidence = const [],
+  }) async {
+    final fields = <String, String>{
+      'reported_user': '$reportedUserId',
+      'category': category,
+      'description': description,
+    };
+    var response = await _sendMultipartFiles(
+      'POST',
+      '/reports/',
+      fields: fields,
+      files: evidence,
+    );
+    if (response.statusCode == 401 && _refresh != null) {
+      if (await _tryRefresh()) {
+        response = await _sendMultipartFiles(
+          'POST',
+          '/reports/',
+          fields: fields,
+          files: evidence,
+        );
+      }
+    }
+    return Map<String, dynamic>.from(
+      _handleResponse(response, auth: true, retryOn401: true) as Map,
+    );
+  }
+
   // ------------------------------------------------------------ internals
 
   /// Paginated endpoints return {count, next, previous, results: [...]},
@@ -477,6 +511,44 @@ class ApiService {
     }
 
     return _handleResponse(response, auth: auth, retryOn401: auth);
+  }
+
+  Future<http.Response> _sendMultipartFiles(
+    String method,
+    String path, {
+    required Map<String, String> fields,
+    required List<({String filename, List<int> bytes})> files,
+  }) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}$path');
+    final request = http.MultipartRequest(method, uri)
+      ..headers['Accept'] = 'application/json'
+      ..fields.addAll(fields);
+    for (final file in files) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'evidence',
+          file.bytes,
+          filename: file.filename,
+        ),
+      );
+    }
+    if (_access != null) {
+      request.headers['Authorization'] = 'Bearer $_access';
+    }
+
+    try {
+      final streamed = await request.send().timeout(_timeout);
+      return await http.Response.fromStream(streamed).timeout(_timeout);
+    } on TimeoutException {
+      throw const ApiException(
+        'The server took too long to respond. Please try again.',
+      );
+    } catch (_) {
+      throw ApiException(
+        "Can't reach the server at ${ApiConfig.baseUrl}. "
+        'Check that the backend is running and the phone can reach it.',
+      );
+    }
   }
 
   dynamic _handleResponse(

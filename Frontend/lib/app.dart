@@ -66,6 +66,7 @@ class _DokoAppState extends State<DokoApp> {
       child: MaterialApp(
         navigatorKey: _navigatorKey,
         title: AppStrings.appName,
+        supportedLocales: const [Locale('en'), Locale('ne')],
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
 

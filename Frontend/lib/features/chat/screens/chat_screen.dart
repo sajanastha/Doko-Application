@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/state_views.dart';
+import 'report_localizations.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/chat_controller.dart';
 import '../models/chat_message_model.dart';
 import '../models/conversation_model.dart';
+import 'report_user_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   final ConversationModel conversation;
@@ -97,6 +99,26 @@ class _ChatScreenState extends State<ChatScreen> {
           animation: _controller,
           builder: (context, _) => _buildHeader(),
         ),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: ReportLocalizations.of(context).t('chatOptions'),
+            onSelected: (value) {
+              if (value == 'report') _openReportForm();
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'report',
+                child: Row(
+                  children: [
+                    const Icon(Icons.flag_outlined, color: AppColors.error),
+                    const SizedBox(width: 10),
+                    Text(ReportLocalizations.of(context).t('reportUser')),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       body: AnimatedBuilder(
         animation: _controller,
@@ -110,6 +132,29 @@ class _ChatScreenState extends State<ChatScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  void _openReportForm() {
+    final participantId = widget.conversation.otherParticipantId;
+    if (participantId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ReportLocalizations.of(context).t('reportUnavailable'),
+          ),
+        ),
+      );
+      return;
+    }
+    if (participantId == context.read<AuthController>().profileId) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReportUserScreen(
+          reportedUserId: participantId,
+          reportedUserName: widget.conversation.otherParticipantName,
+        ),
       ),
     );
   }
