@@ -1,7 +1,15 @@
+import shutil
+import tempfile
+from io import BytesIO
+from pathlib import Path
+
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
+from django.test import override_settings
 from django.urls import reverse
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -63,6 +71,16 @@ def create_product(farmer, **overrides):
     return Product.objects.create(farmer=farmer.profile, **data)
 
 
+def product_image(name='produce.png'):
+    buffer = BytesIO()
+    Image.new('RGB', (4, 4), color='green').save(buffer, format='PNG')
+    return SimpleUploadedFile(
+        name,
+        buffer.getvalue(),
+        content_type='image/png',
+    )
+
+
 def detail_url(product):
     return reverse('product-detail', args=[product.pk])
 
@@ -113,6 +131,19 @@ class ProductCreationTests(MarketplaceAPITestCase):
         self.assertEqual(
             Product.objects.get(name='Maize').other_category, 'Cassava'
         )
+
+    def test_farmer_can_create_product_with_custom_unit(self):
+        self.client.force_authenticate(self.farmer)
+
+        response = self.client.post(
+            LIST_URL,
+            product_payload(unit='  crates  '),
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(response.data['unit'], 'crates')
+        self.assertEqual(Product.objects.get(name='Maize').unit, 'crates')
 
     def test_non_positive_quantity_and_price_are_rejected(self):
         self.client.force_authenticate(self.farmer)
@@ -205,6 +236,113 @@ class ProductUpdateDeleteTests(MarketplaceAPITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         product.refresh_from_db()
         self.assertEqual(product.farmer, self.farmer.profile)
+
+
+class ProductImageUploadTests(MarketplaceAPITestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.farmer = create_user('farmer1', UserProfile.ROLE_FARMER)
+        self.media_root = tempfile.mkdtemp()
+        self.media_override = override_settings(MEDIA_ROOT=self.media_root)
+        self.media_override.enable()
+        self.addCleanup(self.media_override.disable)
+        self.addCleanup(shutil.rmtree, self.media_root, True)
+
+    def test_farmer_can_upload_product_image(self):
+        self.client.force_authenticate(self.farmer)
+
+        response = self.client.post(
+            LIST_URL,
+            {**product_payload(), 'image': product_image()},
+            format='multipart',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        product = Product.objects.get(name='Maize')
+        self.assertTrue(product.image.name.startswith('products/'))
+        self.assertTrue(product.image.name.endswith('.png'))
+        self.assertTrue(response.data['image'].endswith(product.image.name))
+
+    def test_editing_without_image_preserves_existing_image(self):
+        self.client.force_authenticate(self.farmer)
+        created = self.client.post(
+            LIST_URL,
+            {**product_payload(), 'image': product_image()},
+            format='multipart',
+        )
+        product = Product.objects.get(pk=created.data['id'])
+        original_image = product.image.name
+
+        response = self.client.patch(
+            detail_url(product),
+            {'name': 'Updated Maize'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        product.refresh_from_db()
+        self.assertEqual(product.image.name, original_image)
+
+    def test_replacing_image_deletes_previous_file(self):
+        self.client.force_authenticate(self.farmer)
+        created = self.client.post(
+            LIST_URL,
+            {**product_payload(), 'image': product_image()},
+            format='multipart',
+        )
+        product = Product.objects.get(pk=created.data['id'])
+        original_image = product.image.name
+
+        response = self.client.patch(
+            detail_url(product),
+            {'image': product_image('replacement.png')},
+            format='multipart',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        product.refresh_from_db()
+        self.assertTrue(product.image.name.endswith('replacement.png'))
+        self.assertTrue((Path(self.media_root) / product.image.name).exists())
+        self.assertFalse((Path(self.media_root) / original_image).exists())
+
+    def test_farmer_can_remove_existing_image(self):
+        self.client.force_authenticate(self.farmer)
+        created = self.client.post(
+            LIST_URL,
+            {**product_payload(), 'image': product_image()},
+            format='multipart',
+        )
+        product = Product.objects.get(pk=created.data['id'])
+        image_name = product.image.name
+
+        response = self.client.patch(
+            detail_url(product),
+            {'remove_image': True},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        product.refresh_from_db()
+        self.assertFalse(product.image)
+        self.assertFalse((Path(self.media_root) / image_name).exists())
+
+    def test_unsupported_image_extension_is_rejected(self):
+        self.client.force_authenticate(self.farmer)
+        image = SimpleUploadedFile(
+            'produce.gif',
+            product_image().read(),
+            content_type='image/png',
+        )
+
+        response = self.client.post(
+            LIST_URL,
+            {**product_payload(), 'image': image},
+            format='multipart',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('image', response.data)
 
 
 class ProductBrowsingTests(MarketplaceAPITestCase):

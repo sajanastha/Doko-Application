@@ -1,6 +1,7 @@
 from decimal import Decimal
 
-from django.core.validators import MinValueValidator
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
@@ -15,10 +16,12 @@ class ProductCategory(models.TextChoices):
     OTHER = 'other', 'Other'
 
 
-class QuantityUnit(models.TextChoices):
-    KG = 'kg', 'kg'
-    QUINTAL = 'quintal', 'quintal'
-    TON = 'ton', 'ton'
+PRODUCT_IMAGE_MAX_BYTES = 5 * 1024 * 1024
+
+
+def validate_product_image_size(image):
+    if image.size > PRODUCT_IMAGE_MAX_BYTES:
+        raise ValidationError('Product images must be 5 MB or smaller.')
 
 
 class Product(models.Model):
@@ -41,10 +44,7 @@ class Product(models.Model):
         decimal_places=2,
         validators=[MinValueValidator(Decimal('0.01'))],
     )
-    unit = models.CharField(
-        max_length=10,
-        choices=QuantityUnit.choices,
-    )
+    unit = models.CharField(max_length=50)
     price_per_unit = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -52,6 +52,15 @@ class Product(models.Model):
     )
     location = models.CharField(max_length=255)
     description = models.TextField(blank=True)
+    image = models.ImageField(
+        upload_to='products/%Y/%m/',
+        blank=True,
+        null=True,
+        validators=[
+            FileExtensionValidator(['jpg', 'jpeg', 'png']),
+            validate_product_image_size,
+        ],
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
