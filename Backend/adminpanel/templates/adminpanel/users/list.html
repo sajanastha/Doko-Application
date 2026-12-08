@@ -1,0 +1,67 @@
+{% extends 'adminpanel/base.html' %}
+
+{% block title %}{{ role_meta.label }}{% endblock %}
+{% block page_title %}{{ role_meta.label }}{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>{{ role_meta.label }}</h2>
+        <p class="muted">{{ page_obj.paginator.count }} profile{{ page_obj.paginator.count|pluralize }}</p>
+      </div>
+    </div>
+
+    <form method="get" class="filters">
+      <input class="form-input" type="search" name="q" value="{{ q }}" placeholder="Search username, name, email, phone">
+      <select class="form-input" name="status">
+        <option value="">All statuses</option>
+        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+      </select>
+      <button class="btn btn-primary" type="submit">Filter</button>
+      {% if q or status_filter %}
+        <a class="btn btn-ghost" href="{% if role == 'farmer' %}{% url 'adminpanel_farmers' %}{% else %}{% url 'adminpanel_businesses' %}{% endif %}">Reset</a>
+      {% endif %}
+    </form>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Joined</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for profile in page_obj %}
+            <tr>
+              <td><a href="{% url 'adminpanel_user_detail' profile.pk %}">{{ profile.user.username }}</a></td>
+              <td>{% if profile.is_farmer %}{{ profile.full_name|default:"—" }}{% else %}{{ profile.company_name|default:"—" }}{% endif %}</td>
+              <td>{{ profile.user.email|default:"—" }}</td>
+              <td>{{ profile.phone|default:"—" }}</td>
+              <td>
+                {% if profile.user.is_active %}
+                  <span class="badge badge-active">Active</span>
+                {% else %}
+                  <span class="badge badge-inactive">Inactive</span>
+                {% endif %}
+              </td>
+              <td>{{ profile.created_at|date:"M d, Y" }}</td>
+              <td><a class="link" href="{% url 'adminpanel_user_detail' profile.pk %}">Open</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="empty">No {{ role_meta.label|lower }} found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% include 'adminpanel/includes/pagination.html' %}
+  </section>
+{% endblock %}

@@ -1,0 +1,184 @@
+{% extends 'adminpanel/base.html' %}
+
+{% block title %}{{ profile.user.username }}{% endblock %}
+{% block page_title %}{{ role_meta.singular }} profile{% endblock %}
+
+{% block content %}
+  <div class="breadcrumb">
+    <a href="{% if profile.is_farmer %}{% url 'adminpanel_farmers' %}{% else %}{% url 'adminpanel_businesses' %}{% endif %}">{{ role_meta.label }}</a>
+    <span>/</span>
+    <span>{{ profile.user.username }}</span>
+  </div>
+
+  <section class="profile-hero">
+    <div class="profile-identity">
+      {% if profile.profile_picture %}
+        <img class="avatar" src="{{ profile.profile_picture.url }}" alt="{{ profile.user.username }}">
+      {% else %}
+        <span class="avatar avatar-placeholder">{{ profile.user.username|first|upper }}</span>
+      {% endif %}
+      <div>
+        <div class="identity-line">
+          <h2>{{ profile.user.username }}</h2>
+          <span class="badge badge-role">{{ profile.get_role_display }}</span>
+          {% if profile.user.is_active %}
+            <span class="badge badge-active">Active</span>
+          {% else %}
+            <span class="badge badge-inactive">Inactive</span>
+          {% endif %}
+        </div>
+        <p class="muted">{{ profile.user.email|default:"No email" }} &middot; {{ profile.phone|default:"No phone" }}</p>
+      </div>
+    </div>
+
+    <form method="post" action="{% url 'adminpanel_user_toggle_active' profile.pk %}">
+      {% csrf_token %}
+      {% if profile.user.is_active %}
+        <button class="btn btn-danger" type="submit" {% if profile.user_id == request.user.pk %}disabled{% endif %}>Deactivate account</button>
+      {% else %}
+        <button class="btn btn-primary" type="submit">Activate account</button>
+      {% endif %}
+    </form>
+  </section>
+
+  <section class="stats-grid stats-grid-compact">
+    <article class="stat-card">
+      <span class="stat-label">Products</span>
+      <strong class="stat-value">{{ product_count }}</strong>
+    </article>
+    <article class="stat-card">
+      <span class="stat-label">Orders</span>
+      <strong class="stat-value">{% if profile.is_farmer %}{{ orders_received_count }}{% else %}{{ orders_placed_count }}{% endif %}</strong>
+    </article>
+    <article class="stat-card">
+      <span class="stat-label">Reports filed</span>
+      <strong class="stat-value">{{ submitted_count }}</strong>
+    </article>
+    <article class="stat-card stat-card-accent">
+      <span class="stat-label">Reports received</span>
+      <strong class="stat-value">{{ received_count }}</strong>
+    </article>
+  </section>
+
+  <section class="panel-grid">
+    <div class="panel">
+      <div class="panel-head"><h2>Profile details</h2></div>
+      <dl class="detail-list">
+        <div><dt>Username</dt><dd>{{ profile.user.username }}</dd></div>
+        <div><dt>Email</dt><dd>{{ profile.user.email|default:"—" }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ profile.phone|default:"—" }}</dd></div>
+        {% if profile.is_farmer %}
+          <div><dt>Full name</dt><dd>{{ profile.full_name|default:"—" }}</dd></div>
+          <div><dt>Address</dt><dd>{{ profile.address|default:"—" }}</dd></div>
+          <div><dt>District</dt><dd>{{ profile.district|default:"—" }}</dd></div>
+        {% else %}
+          <div><dt>Company</dt><dd>{{ profile.company_name|default:"—" }}</dd></div>
+          <div><dt>Business type</dt><dd>{{ profile.business_type|default:"—" }}</dd></div>
+          <div><dt>Company address</dt><dd>{{ profile.company_address|default:"—" }}</dd></div>
+          <div><dt>Contact number</dt><dd>{{ profile.contact_number|default:"—" }}</dd></div>
+        {% endif %}
+      </dl>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Account</h2></div>
+      <dl class="detail-list">
+        <div><dt>Profile ID</dt><dd>{{ profile.pk }}</dd></div>
+        <div><dt>User ID</dt><dd>{{ profile.user_id }}</dd></div>
+        <div><dt>Joined</dt><dd>{{ profile.user.date_joined|date:"M d, Y H:i" }}</dd></div>
+        <div><dt>Last login</dt><dd>{{ profile.user.last_login|date:"M d, Y H:i"|default:"Never" }}</dd></div>
+        <div><dt>Staff access</dt><dd>{% if profile.user.is_staff %}Yes{% else %}No{% endif %}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  {% if profile.is_farmer %}
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Recent products</h2>
+        <a class="link" href="{% url 'adminpanel_products' %}?q={{ profile.user.username|urlencode }}">View all</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Product</th><th>Category</th><th>Quantity</th><th>Price / unit</th><th>Status</th><th>Created</th></tr>
+          </thead>
+          <tbody>
+            {% for product in products %}
+              <tr>
+                <td><a href="{% url 'adminpanel_product_detail' product.pk %}">{{ product.name }}</a></td>
+                <td>{{ product.get_category_display }}</td>
+                <td>{{ product.available_quantity }} {{ product.unit }}</td>
+                <td>{{ product.price_per_unit }}</td>
+                <td>{% if product.is_active %}<span class="badge badge-active">Active</span>{% else %}<span class="badge badge-inactive">Inactive</span>{% endif %}</td>
+                <td>{{ product.created_at|date:"M d, Y" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="empty">No products yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Recent orders</h2>
+      <a class="link" href="{% url 'adminpanel_orders' %}?q={{ profile.user.username|urlencode }}">View all</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Order</th><th>Product</th><th>Business</th><th>Farmer</th><th>Total</th><th>Status</th><th>Created</th></tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td><a href="{% url 'adminpanel_order_detail' order.pk %}">#{{ order.pk }}</a></td>
+              <td>{{ order.product.name }}</td>
+              <td>{{ order.buyer.user.username }}</td>
+              <td>{{ order.product.farmer.user.username }}</td>
+              <td>{{ order.total_price }}</td>
+              <td><span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span></td>
+              <td>{{ order.created_at|date:"M d, Y" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="empty">No orders yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel-grid">
+    <div class="panel">
+      <div class="panel-head"><h2>Reports filed by this account</h2></div>
+      <ul class="report-list">
+        {% for report in submitted_reports %}
+          <li>
+            <a href="{% url 'adminpanel_report_detail' report.pk %}">Report #{{ report.pk }}</a>
+            <span class="muted">against {{ report.reported_user.user.username }}</span>
+            <span class="badge badge-{{ report.status }}">{{ report.get_status_display }}</span>
+          </li>
+        {% empty %}
+          <li class="empty">No reports filed.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Reports against this account</h2></div>
+      <ul class="report-list">
+        {% for report in received_reports %}
+          <li>
+            <a href="{% url 'adminpanel_report_detail' report.pk %}">Report #{{ report.pk }}</a>
+            <span class="muted">by {{ report.reporter.user.username }}</span>
+            <span class="badge badge-{{ report.status }}">{{ report.get_status_display }}</span>
+          </li>
+        {% empty %}
+          <li class="empty">No reports received.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+{% endblock %}

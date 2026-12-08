@@ -1,0 +1,68 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>{% block title %}Admin{% endblock %} &middot; DOKO</title>
+  <link rel="stylesheet" href="{% static 'adminpanel/admin.css' %}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">D</span>
+        <span class="brand-copy">
+          <strong>DOKO</strong>
+          <span>Admin console</span>
+        </span>
+      </div>
+
+      <nav class="nav">
+        <a class="nav-link {% if active_nav == 'dashboard' %}is-active{% endif %}" href="{% url 'adminpanel_dashboard' %}">Overview</a>
+        <a class="nav-link {% if active_nav == 'farmers' %}is-active{% endif %}" href="{% url 'adminpanel_farmers' %}">Farmers</a>
+        <a class="nav-link {% if active_nav == 'businesses' %}is-active{% endif %}" href="{% url 'adminpanel_businesses' %}">Businesses</a>
+        <a class="nav-link {% if active_nav == 'reports' %}is-active{% endif %}" href="{% url 'adminpanel_reports' %}">Profile reports</a>
+        <a class="nav-link {% if active_nav == 'products' %}is-active{% endif %}" href="{% url 'adminpanel_products' %}">Products</a>
+        <a class="nav-link {% if active_nav == 'orders' %}is-active{% endif %}" href="{% url 'adminpanel_orders' %}">Orders</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="{% url 'admin:index' %}">Open Django admin</a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">DOKO operations</p>
+          <h1>{% block page_title %}Admin dashboard{% endblock %}</h1>
+        </div>
+        <div class="account">
+          <div class="account-meta">
+            <strong>{{ request.user.username }}</strong>
+            <span>Staff account</span>
+          </div>
+          <form method="post" action="{% url 'adminpanel_logout' %}">
+            {% csrf_token %}
+            <button class="btn btn-ghost" type="submit">Sign out</button>
+          </form>
+        </div>
+      </header>
+
+      {% if messages %}
+        <div class="flash-stack">
+          {% for message in messages %}
+            <div class="flash flash-{{ message.tags }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+</body>
+</html>

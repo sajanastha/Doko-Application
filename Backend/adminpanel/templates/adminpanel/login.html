@@ -1,0 +1,49 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Staff sign in &middot; DOKO</title>
+  <link rel="stylesheet" href="{% static 'adminpanel/admin.css' %}">
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <div class="brand brand-dark">
+      <span class="brand-mark">D</span>
+      <span class="brand-copy">
+        <strong>DOKO</strong>
+        <span>Admin console</span>
+      </span>
+    </div>
+
+    <h1>Staff sign in</h1>
+    <p class="muted">This area is restricted to authorized DOKO staff accounts.</p>
+
+    {% if form.non_field_errors %}
+      <div class="flash flash-error">
+        {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post" class="stack" novalidate>
+      {% csrf_token %}
+      <label class="field">
+        <span>Username</span>
+        {{ form.username }}
+        {% for error in form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </label>
+      <label class="field">
+        <span>Password</span>
+        {{ form.password }}
+        {% for error in form.password.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </label>
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+    </form>
+
+    <p class="login-note">Farmer and business accounts cannot access this dashboard.</p>
+  </main>
+</body>
+</html>

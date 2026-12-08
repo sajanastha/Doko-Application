@@ -1,0 +1,101 @@
+{% extends 'adminpanel/base.html' %}
+
+{% block title %}{{ product.name }}{% endblock %}
+{% block page_title %}Product details{% endblock %}
+
+{% block content %}
+  <div class="breadcrumb">
+    <a href="{% url 'adminpanel_products' %}">Products</a>
+    <span>/</span>
+    <span>{{ product.name }}</span>
+  </div>
+
+  <section class="profile-hero">
+    <div class="profile-identity">
+      {% if product.image %}
+        <img class="avatar avatar-square" src="{{ product.image.url }}" alt="{{ product.name }}">
+      {% else %}
+        <span class="avatar avatar-placeholder avatar-square">P</span>
+      {% endif %}
+      <div>
+        <div class="identity-line">
+          <h2>{{ product.name }}</h2>
+          <span class="badge badge-category">{{ product.get_category_display }}</span>
+          {% if product.is_active %}
+            <span class="badge badge-active">Active</span>
+          {% else %}
+            <span class="badge badge-inactive">Inactive</span>
+          {% endif %}
+        </div>
+        <p class="muted">Listed by <a href="{% url 'adminpanel_user_detail' product.farmer.pk %}">{{ product.farmer.user.username }}</a> &middot; {{ product.location }}</p>
+      </div>
+    </div>
+
+    <form method="post" action="{% url 'adminpanel_product_toggle_active' product.pk %}">
+      {% csrf_token %}
+      {% if product.is_active %}
+        <button class="btn btn-danger" type="submit">Deactivate listing</button>
+      {% else %}
+        <button class="btn btn-primary" type="submit">Activate listing</button>
+      {% endif %}
+    </form>
+  </section>
+
+  <section class="panel-grid">
+    <div class="panel">
+      <div class="panel-head"><h2>Listing details</h2></div>
+      <dl class="detail-list">
+        <div><dt>Category</dt><dd>{{ product.get_category_display }}{% if product.other_category %} &middot; {{ product.other_category }}{% endif %}</dd></div>
+        <div><dt>Available quantity</dt><dd>{{ product.available_quantity }} {{ product.unit }}</dd></div>
+        <div><dt>Price per unit</dt><dd>{{ product.price_per_unit }}</dd></div>
+        <div><dt>Location</dt><dd>{{ product.location }}</dd></div>
+        <div><dt>Created</dt><dd>{{ product.created_at|date:"M d, Y H:i" }}</dd></div>
+        <div><dt>Updated</dt><dd>{{ product.updated_at|date:"M d, Y H:i" }}</dd></div>
+      </dl>
+      {% if product.description %}
+        <div class="report-description">
+          <h3>Description</h3>
+          <p>{{ product.description|linebreaksbr }}</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Farmer</h2></div>
+      <dl class="detail-list">
+        <div><dt>Username</dt><dd><a href="{% url 'adminpanel_user_detail' product.farmer.pk %}">{{ product.farmer.user.username }}</a></dd></div>
+        <div><dt>Name</dt><dd>{{ product.farmer.full_name|default:"—" }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ product.farmer.phone|default:"—" }}</dd></div>
+        <div><dt>District</dt><dd>{{ product.farmer.district|default:"—" }}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Recent orders</h2>
+      <a class="link" href="{% url 'adminpanel_orders' %}?q={{ product.name|urlencode }}">View in orders</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Order</th><th>Business</th><th>Quantity</th><th>Total</th><th>Status</th><th>Created</th></tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td><a href="{% url 'adminpanel_order_detail' order.pk %}">#{{ order.pk }}</a></td>
+              <td>{{ order.buyer.user.username }}</td>
+              <td>{{ order.quantity }} {{ order.unit }}</td>
+              <td>{{ order.total_price }}</td>
+              <td><span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span></td>
+              <td>{{ order.created_at|date:"M d, Y" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="empty">No orders for this product yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

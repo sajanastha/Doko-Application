@@ -92,6 +92,8 @@ INSTALLED_APPS = [
     'marketplace',
     'orders',
     'chat',
+    'reports',
+    'adminpanel',
 ]
 
 
@@ -191,6 +193,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Report evidence is stored outside MEDIA_ROOT and served only by the staff view.
+PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'
 
 STORAGES = {
     "default": {
@@ -297,6 +302,7 @@ REST_FRAMEWORK = {
         'chat_conversation_create': '30/hour',
         'chat_message': '120/min',
         'chat_read': '120/min',
+        'report_create': '10/hour',
     },
 }
 

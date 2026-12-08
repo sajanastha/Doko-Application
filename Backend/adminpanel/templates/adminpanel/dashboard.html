@@ -1,0 +1,138 @@
+{% extends 'adminpanel/base.html' %}
+
+{% block title %}Overview{% endblock %}
+{% block page_title %}Overview{% endblock %}
+
+{% block content %}
+  <section class="stats-grid">
+    <article class="stat-card">
+      <span class="stat-label">Farmers</span>
+      <strong class="stat-value">{{ stats.farmers_total }}</strong>
+      <span class="stat-meta">{{ stats.farmers_active }} active</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-label">Businesses</span>
+      <strong class="stat-value">{{ stats.businesses_total }}</strong>
+      <span class="stat-meta">{{ stats.businesses_active }} active</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-label">Products</span>
+      <strong class="stat-value">{{ stats.products_total }}</strong>
+      <span class="stat-meta">{{ stats.products_active }} active</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-label">Orders</span>
+      <strong class="stat-value">{{ stats.orders_total }}</strong>
+      <span class="stat-meta">All time</span>
+    </article>
+    <article class="stat-card stat-card-accent">
+      <span class="stat-label">Open reports</span>
+      <strong class="stat-value">{{ stats.reports_pending }}</strong>
+      <span class="stat-meta">{{ stats.reports_in_review }} under review</span>
+    </article>
+  </section>
+
+  <section class="panel-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Report status</h2>
+        <a class="link" href="{% url 'adminpanel_reports' %}">View all reports</a>
+      </div>
+      <ul class="status-list">
+        {% for row in report_status_rows %}
+          <li>
+            <span class="badge badge-{{ row.status }}">{{ row.label }}</span>
+            <strong>{{ row.count }}</strong>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Order status</h2>
+        <a class="link" href="{% url 'adminpanel_orders' %}">View all orders</a>
+      </div>
+      <ul class="status-list">
+        {% for row in order_status_rows %}
+          <li>
+            <span class="badge badge-{{ row.status }}">{{ row.label }}</span>
+            <strong>{{ row.count }}</strong>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Recent profile reports</h2>
+      <a class="link" href="{% url 'adminpanel_reports' %}">View all reports</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Reporter</th>
+            <th>Reported profile</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Submitted</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for report in recent_reports %}
+            <tr>
+              <td><a href="{% url 'adminpanel_report_detail' report.pk %}">#{{ report.pk }}</a></td>
+              <td>{{ report.reporter.user.username }}</td>
+              <td>{{ report.reported_user.user.username }} <span class="muted">({{ report.reported_user.role }})</span></td>
+              <td>{{ report.get_category_display }}</td>
+              <td><span class="badge badge-{{ report.status }}">{{ report.get_status_display }}</span></td>
+              <td>{{ report.created_at|date:"M d, Y H:i" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="empty">No reports yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Recent orders</h2>
+      <a class="link" href="{% url 'adminpanel_orders' %}">View all orders</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Product</th>
+            <th>Farmer</th>
+            <th>Business</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in recent_orders %}
+            <tr>
+              <td><a href="{% url 'adminpanel_order_detail' order.pk %}">#{{ order.pk }}</a></td>
+              <td>{{ order.product.name }}</td>
+              <td>{{ order.product.farmer.user.username }}</td>
+              <td>{{ order.buyer.user.username }}</td>
+              <td>{{ order.total_price }}</td>
+              <td><span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span></td>
+              <td>{{ order.created_at|date:"M d, Y H:i" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="empty">No orders yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}
