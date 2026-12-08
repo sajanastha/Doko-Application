@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 
@@ -16,6 +18,9 @@ class CustomTextField extends StatelessWidget {
   final String? helperText;
   final IconData? prefixIcon;
   final Widget? suffixIcon;
+  final List<TextInputFormatter>? inputFormatters;
+  final int? maxLength;
+  final ValueChanged<String>? onChanged;
 
   const CustomTextField({
     super.key,
@@ -28,6 +33,9 @@ class CustomTextField extends StatelessWidget {
     this.helperText,
     this.prefixIcon,
     this.suffixIcon,
+    this.inputFormatters,
+    this.maxLength,
+    this.onChanged,
   });
 
   @override
@@ -45,10 +53,15 @@ class CustomTextField extends StatelessWidget {
           obscureText: obscureText,
           keyboardType: keyboardType,
           validator: validator,
+          inputFormatters: inputFormatters,
+          maxLength: maxLength,
+          onChanged: onChanged,
           style: AppTextStyles.bodyLarge,
           decoration: InputDecoration(
             hintText: hintText,
-            hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+            hintStyle: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+            ),
             helperText: helperText,
             helperStyle: AppTextStyles.caption,
             prefixIcon: prefixIcon != null

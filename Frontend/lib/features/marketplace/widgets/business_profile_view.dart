@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/asset_photo.dart';
@@ -40,9 +41,17 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
         ProfileField('business_type', 'Business type'),
         ProfileField('company_address', 'Shop address'),
         ProfileField('full_name', 'Owner name'),
-        ProfileField('email', 'Email', keyboardType: TextInputType.emailAddress),
+        ProfileField(
+          'email',
+          'Email',
+          keyboardType: TextInputType.emailAddress,
+        ),
         ProfileField('phone', 'Phone', keyboardType: TextInputType.phone),
-        ProfileField('contact_number', 'Contact number', keyboardType: TextInputType.phone),
+        ProfileField(
+          'contact_number',
+          'Contact number',
+          keyboardType: TextInputType.phone,
+        ),
       ],
     );
   }
@@ -91,9 +100,15 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
                           child: AssetPhoto(
                             names: const ['shop_logo', 'logo', 'business_logo'],
                             fallback: Container(
-                              color: AppColors.primaryLight.withValues(alpha: 0.18),
+                              color: AppColors.primaryLight.withValues(
+                                alpha: 0.18,
+                              ),
                               alignment: Alignment.center,
-                              child: const Icon(Icons.storefront_outlined, size: 34, color: AppColors.primaryDark),
+                              child: const Icon(
+                                Icons.storefront_outlined,
+                                size: 34,
+                                color: AppColors.primaryDark,
+                              ),
                             ),
                           ),
                         ),
@@ -111,7 +126,9 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              type.isEmpty ? 'Business buyer' : 'Business buyer · $type',
+                              type.isEmpty
+                                  ? 'Business buyer'
+                                  : 'Business buyer · $type',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.bodySmall,
@@ -124,14 +141,20 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(Icons.place_outlined, size: 18, color: AppColors.textSecondary),
+                      const Icon(
+                        Icons.place_outlined,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           address.isEmpty ? 'Add your shop address' : address,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
                     ],
@@ -165,7 +188,9 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
                   // Tabs.
                   Container(
                     decoration: const BoxDecoration(
-                      border: Border(bottom: BorderSide(color: AppColors.border)),
+                      border: Border(
+                        bottom: BorderSide(color: AppColors.border),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -195,7 +220,9 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
                       minimumSize: const Size.fromHeight(48),
                       foregroundColor: AppColors.error,
                       side: const BorderSide(color: AppColors.error),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
                   ),
                 ],
@@ -221,21 +248,29 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
         const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(child: _StatTile(value: '${all.length}', label: 'Total orders')),
+            Expanded(
+              child: _StatTile(value: '${all.length}', label: 'Total orders'),
+            ),
             const SizedBox(width: 10),
-            Expanded(child: _StatTile(value: '$ongoing', label: 'Ongoing')),
+            Expanded(
+              child: _StatTile(value: '$ongoing', label: 'Ongoing'),
+            ),
             const SizedBox(width: 10),
-            Expanded(child: _StatTile(value: '$completed', label: 'Received')),
+            Expanded(
+              child: _StatTile(value: '$completed', label: 'Received'),
+            ),
           ],
         ),
         const SizedBox(height: 24),
         Text('Shop information', style: AppTextStyles.h3),
         const SizedBox(height: 10),
-        _InfoCard(rows: [
-          _InfoRow('Shop name', v('company_name')),
-          _InfoRow('Business type', v('business_type')),
-          _InfoRow('Address', v('company_address')),
-        ]),
+        _InfoCard(
+          rows: [
+            _InfoRow('Shop name', v('company_name')),
+            _InfoRow('Business type', v('business_type')),
+            _InfoRow('Address', v('company_address')),
+          ],
+        ),
       ],
     );
   }
@@ -262,7 +297,10 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.receipt_long_outlined, color: AppColors.textSecondary),
+            const Icon(
+              Icons.receipt_long_outlined,
+              color: AppColors.textSecondary,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -283,7 +321,9 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
             Expanded(child: Text('Recent orders', style: AppTextStyles.h3)),
             TextButton(
               onPressed: widget.onOpenOrders,
-              style: TextButton.styleFrom(foregroundColor: AppColors.primaryDark),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primaryDark,
+              ),
               child: const Text('View all'),
             ),
           ],
@@ -305,14 +345,19 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
       children: [
         Text('Contact details', style: AppTextStyles.h3),
         const SizedBox(height: 2),
-        Text('Keep these up to date so farmers can reach you.', style: AppTextStyles.bodySmall),
+        Text(
+          'Keep these up to date so farmers can reach you.',
+          style: AppTextStyles.bodySmall,
+        ),
         const SizedBox(height: 10),
-        _InfoCard(rows: [
-          _InfoRow('Owner', v('full_name')),
-          _InfoRow('Email', v('email')),
-          _InfoRow('Phone', v('phone')),
-          _InfoRow('Contact number', v('contact_number')),
-        ]),
+        _InfoCard(
+          rows: [
+            _InfoRow('Owner', v('full_name')),
+            _InfoRow('Email', v('email')),
+            _InfoRow('Phone', v('phone')),
+            _InfoRow('Contact number', v('contact_number')),
+          ],
+        ),
       ],
     );
   }
@@ -347,7 +392,11 @@ class _Banner extends StatelessWidget {
               Positioned(
                 right: -6,
                 top: 6,
-                child: Icon(Icons.eco, size: 96, color: Colors.white.withValues(alpha: 0.14)),
+                child: Icon(
+                  Icons.eco,
+                  size: 96,
+                  color: Colors.white.withValues(alpha: 0.14),
+                ),
               ),
               Align(
                 alignment: Alignment.bottomLeft,
@@ -366,7 +415,10 @@ class _Banner extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       'Straight from\nlocal farms.',
-                      style: AppTextStyles.h1.copyWith(color: Colors.white, fontSize: 26),
+                      style: AppTextStyles.h1.copyWith(
+                        color: Colors.white,
+                        fontSize: 26,
+                      ),
                     ),
                   ],
                 ),
@@ -388,7 +440,11 @@ class _TabLabel extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  const _TabLabel({required this.text, required this.selected, required this.onTap});
+  const _TabLabel({
+    required this.text,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -403,7 +459,9 @@ class _TabLabel extends StatelessWidget {
               text,
               style: AppTextStyles.bodyMedium.copyWith(
                 fontWeight: FontWeight.w700,
-                color: selected ? AppColors.primaryDark : AppColors.textSecondary,
+                color: selected
+                    ? AppColors.primaryDark
+                    : AppColors.textSecondary,
               ),
             ),
           ),
@@ -437,7 +495,12 @@ class _StatTile extends StatelessWidget {
         children: [
           Text(value, style: AppTextStyles.h2),
           const SizedBox(height: 2),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTextStyles.bodySmall),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.bodySmall,
+          ),
         ],
       ),
     );
@@ -467,7 +530,8 @@ class _InfoCard extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.border),
+            if (i > 0)
+              const Divider(height: 1, thickness: 1, color: AppColors.border),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 13),
               child: Row(
@@ -477,14 +541,18 @@ class _InfoCard extends StatelessWidget {
                     width: 110,
                     child: Text(
                       rows[i].label,
-                      style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
                   Expanded(
                     child: Text(
                       rows[i].value,
                       textAlign: TextAlign.right,
-                      style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -521,7 +589,9 @@ class _RecentOrderTile extends StatelessWidget {
                   order.productName.isEmpty ? 'Order' : order.productName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700),
+                  style: AppTextStyles.bodyLarge.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
@@ -27,7 +28,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
   void _onContinuePressed() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => RegisterScreen(initialRole: _selectedRole)),
+      MaterialPageRoute(
+        builder: (_) => RegisterScreen(initialRole: _selectedRole),
+      ),
     );
   }
 
@@ -52,7 +55,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               const SizedBox(height: 8),
               Text(
                 'Local farmers. Local shops. Fair prices. Fresh produce.',
-                style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 28),
               Text(AppStrings.chooseRole, style: AppTextStyles.h3),
@@ -170,7 +175,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               left: 12,
               bottom: 12,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.9),
                   borderRadius: BorderRadius.circular(20),
@@ -178,11 +186,17 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.location_on_outlined, size: 14, color: AppColors.primaryDark),
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 14,
+                      color: AppColors.primaryDark,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       'From farms around you',
-                      style: AppTextStyles.caption.copyWith(color: AppColors.textPrimary),
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                   ],
                 ),
@@ -220,7 +234,9 @@ class _RoleOptionCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryLight.withOpacity(0.25) : AppColors.surface,
+          color: selected
+              ? AppColors.primaryLight.withOpacity(0.25)
+              : AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected ? AppColors.primaryDark : AppColors.border,
@@ -235,7 +251,12 @@ class _RoleOptionCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
+                  Text(
+                    title,
+                    style: AppTextStyles.bodyLarge.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: 2),
                   Text(subtitle, style: AppTextStyles.bodySmall),
                 ],

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../models/produce_model.dart';
+import 'produce_photo.dart';
 
 /// Compact produce card used in horizontal scroll rows (dashboard) and in
 /// the Browse screen's product grid. Image bleeds to the card's top
@@ -31,7 +33,11 @@ class ProduceCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border, width: 0.6),
           boxShadow: const [
-            BoxShadow(color: Color(0x0D000000), blurRadius: 6, offset: Offset(0, 2)),
+            BoxShadow(
+              color: Color(0x0D000000),
+              blurRadius: 6,
+              offset: Offset(0, 2),
+            ),
           ],
         ),
         child: Column(
@@ -40,17 +46,13 @@ class ProduceCard extends StatelessWidget {
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                  child: Image.asset(
-                    produce.imageAsset,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(16),
+                  ),
+                  child: ProducePhoto(
+                    produce: produce,
                     height: 96,
                     width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      height: 96,
-                      color: AppColors.surfaceMuted,
-                      child: Icon(Icons.eco_outlined, color: AppColors.primaryLight, size: 30),
-                    ),
                   ),
                 ),
               ],
@@ -62,7 +64,9 @@ class ProduceCard extends StatelessWidget {
                 children: [
                   Text(
                     produce.name,
-                    style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700),
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -74,7 +78,10 @@ class ProduceCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 6),
-                  Text(produce.priceLabel, style: AppTextStyles.price.copyWith(fontSize: 14)),
+                  Text(
+                    produce.priceLabel,
+                    style: AppTextStyles.price.copyWith(fontSize: 14),
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     produce.stockLabel,

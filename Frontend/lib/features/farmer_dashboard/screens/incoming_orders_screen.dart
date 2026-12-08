@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/segmented_toggle.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_badge.dart';
+import '../../auth/controllers/auth_controller.dart';
+import '../../chat/controllers/conversations_controller.dart';
+import '../../chat/screens/chat_screen.dart';
 import '../../marketplace/controllers/orders_controller.dart';
 import '../../marketplace/models/order_model.dart';
 
@@ -24,6 +28,7 @@ class IncomingOrdersScreen extends StatefulWidget {
 class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
   int _filterIndex = 0; // 0 = All, 1 = Pending, 2 = Accepted, 3 = Closed
   String? _busyOrderId;
+  String? _openingChatId;
 
   @override
   void initState() {
@@ -48,11 +53,56 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
 
   Future<void> _respond(OrderModel order, String action) async {
     setState(() => _busyOrderId = order.id);
-    final error = await context.read<OrdersController>().act(order, action, asFarmer: true);
+    final error = await context.read<OrdersController>().act(
+      order,
+      action,
+      asFarmer: true,
+    );
     if (!mounted) return;
     setState(() => _busyOrderId = null);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? (action == 'accept' ? 'Order accepted' : 'Order declined'))),
+      SnackBar(
+        content: Text(
+          error ?? (action == 'accept' ? 'Order accepted' : 'Order declined'),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openChat(OrderModel order) async {
+    final currentProfileId = context.read<AuthController>().profileId;
+    final buyerId = order.buyerProfileId;
+    if (currentProfileId == null || buyerId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Shop details are not available yet.')),
+      );
+      return;
+    }
+
+    setState(() => _openingChatId = order.id);
+    final conversations = context.read<ConversationsController>();
+    final conversation = await conversations.openOrderConversation(
+      participantId: buyerId,
+      orderId: order.id,
+      currentProfileId: currentProfileId,
+    );
+    if (!mounted) return;
+    setState(() => _openingChatId = null);
+
+    if (conversation == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            conversations.actionError ?? 'Could not start the conversation.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ChatScreen(conversation: conversation)),
     );
   }
 
@@ -71,7 +121,10 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
               child: Row(
                 children: [
                   if (widget.showBackButton)
-                    IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context))
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () => Navigator.pop(context),
+                    )
                   else
                     const SizedBox(width: 12),
                   Text(AppStrings.incomingOrders, style: AppTextStyles.h2),
@@ -89,8 +142,14 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
               child: SegmentedToggle(
                 options: const [
                   SegmentedOption(icon: Icons.inbox_outlined, label: 'All'),
-                  SegmentedOption(icon: Icons.hourglass_empty, label: 'Pending'),
-                  SegmentedOption(icon: Icons.check_circle_outline, label: 'Accepted'),
+                  SegmentedOption(
+                    icon: Icons.hourglass_empty,
+                    label: 'Pending',
+                  ),
+                  SegmentedOption(
+                    icon: Icons.check_circle_outline,
+                    label: 'Accepted',
+                  ),
                   SegmentedOption(icon: Icons.history, label: 'Closed'),
                 ],
                 selectedIndex: _filterIndex,
@@ -105,9 +164,14 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
   }
 
   Widget _buildList(OrdersController orders, List<OrderModel> items) {
-    if (orders.isLoadingIncoming && orders.incoming.isEmpty) return const LoadingView();
+    if (orders.isLoadingIncoming && orders.incoming.isEmpty) {
+      return const LoadingView();
+    }
     if (orders.errorIncoming != null && orders.incoming.isEmpty) {
-      return ErrorView(message: orders.errorIncoming!, onRetry: orders.loadIncoming);
+      return ErrorView(
+        message: orders.errorIncoming!,
+        onRetry: orders.loadIncoming,
+      );
     }
     if (items.isEmpty) {
       return const EmptyView(
@@ -130,7 +194,9 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
 
   Widget _buildOrderCard(OrderModel order) {
     final busy = _busyOrderId == order.id;
-    final shop = order.buyerUsername.contains('@') ? order.buyerUsername.split('@').first : order.buyerUsername;
+    final shop = order.buyerUsername.contains('@')
+        ? order.buyerUsername.split('@').first
+        : order.buyerUsername;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -148,13 +214,20 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(shop, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                    Text(
+                      shop,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     Text(order.timeAgo, style: AppTextStyles.caption),
                   ],
                 ),
               ),
               StatusBadge(
-                label: order.isPending ? 'New order' : (order.isAccepted ? 'Accepted' : order.statusLabel),
+                label: order.isPending
+                    ? 'New order'
+                    : (order.isAccepted ? 'Accepted' : order.statusLabel),
                 type: order.isPending ? BadgeType.info : order.badgeType,
               ),
             ],
@@ -169,7 +242,10 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
             Text('Note: ${order.note}', style: AppTextStyles.caption),
           ],
           const SizedBox(height: 8),
-          Text(order.priceLabel, style: AppTextStyles.price.copyWith(fontSize: 16)),
+          Text(
+            order.priceLabel,
+            style: AppTextStyles.price.copyWith(fontSize: 16),
+          ),
           if (order.isPending) ...[
             const SizedBox(height: 12),
             Row(
@@ -180,7 +256,9 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.error,
                       side: const BorderSide(color: AppColors.error),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     child: Text(AppStrings.decline),
                   ),
@@ -191,14 +269,19 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
                     onPressed: busy ? null : () => _respond(order, 'accept'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.success,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     child: busy
                         ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
                         : Text(AppStrings.acceptOrder),
                   ),
                 ),
@@ -206,8 +289,28 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
             ),
           ] else if (order.isAccepted) ...[
             const SizedBox(height: 8),
-            Text('Waiting for the shop to confirm it received the produce.', style: AppTextStyles.caption),
+            Text(
+              'Waiting for the shop to confirm it received the produce.',
+              style: AppTextStyles.caption,
+            ),
           ],
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _openingChatId == order.id
+                  ? null
+                  : () => _openChat(order),
+              icon: _openingChatId == order.id
+                  ? const SizedBox(
+                      height: 15,
+                      width: 15,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.chat_bubble_outline, size: 18),
+              label: const Text('Message shop'),
+            ),
+          ),
         ],
       ),
     );

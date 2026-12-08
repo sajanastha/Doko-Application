@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Doko uses the camera so farmers can take photos of their produce.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Doko uses your photo library so farmers can choose product photos.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

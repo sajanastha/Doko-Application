@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 
@@ -54,7 +55,8 @@ class AnimatedBottomNav extends StatelessWidget {
           builder: (context, constraints) {
             final itemWidth = constraints.maxWidth / items.length;
             final indicatorWidth = itemWidth * 0.45;
-            final left = currentIndex * itemWidth + (itemWidth - indicatorWidth) / 2;
+            final left =
+                currentIndex * itemWidth + (itemWidth - indicatorWidth) / 2;
 
             return Stack(
               children: [
@@ -151,7 +153,9 @@ class _NavItem extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.caption.copyWith(
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                           color: c,
                           height: 1.2,
                         ),
@@ -179,8 +183,6 @@ class BottomNavItem {
     required this.label,
   });
 
-  const BottomNavItem.simple({
-    required IconData icon,
-    required String label,
-  }) : this(icon: icon, activeIcon: icon, label: label);
+  const BottomNavItem.simple({required IconData icon, required String label})
+    : this(icon: icon, activeIcon: icon, label: label);
 }
