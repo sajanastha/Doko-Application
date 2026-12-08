@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
 import 'package:flutter_secure_storage/test/test_flutter_secure_storage_platform.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:assignment2_doko/features/chat/models/chat_message_model.dart';
 import 'package:assignment2_doko/features/chat/models/conversation_model.dart';
 import 'package:assignment2_doko/features/marketplace/models/order_model.dart';
 import 'package:assignment2_doko/features/marketplace/models/produce_model.dart';
+import 'package:assignment2_doko/features/auth/screens/role_selection_screen.dart';
 
 void main() {
   setUp(() {
@@ -30,6 +32,27 @@ void main() {
     expect(find.text('Doko'), findsWidgets);
     expect(find.text('Log in'), findsOneWidget);
     expect(find.text('Register'), findsOneWidget);
+  });
+
+  testWidgets('requires an explicit farmer or business selection', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: RoleSelectionScreen()));
+
+    expect(find.byIcon(Icons.radio_button_checked), findsNothing);
+    expect(
+      tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+      isNull,
+    );
+
+    await tester.tap(find.text('Farmer'));
+    await tester.pump();
+
+    expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+    expect(
+      tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+      isNotNull,
+    );
   });
 
   test('OrderModel reads buyer and farmer profile ids', () {

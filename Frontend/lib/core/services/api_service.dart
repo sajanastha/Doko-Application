@@ -86,25 +86,53 @@ class ApiService {
 
   // ---------------------------------------------------------------- auth
 
-  Future<Map<String, dynamic>> registerFarmer(Map<String, dynamic> body) async {
-    final data = await _request(
-      'POST',
-      '/users/register/farmer/',
-      body: body,
-      auth: false,
-    );
+  Future<Map<String, dynamic>> registerFarmer(
+    Map<String, dynamic> body, {
+    List<int>? imageBytes,
+    String? imageFilename,
+    String imageFieldName = 'farmer_image',
+  }) async {
+    final data = imageBytes == null
+        ? await _request(
+            'POST',
+            '/users/register/farmer/',
+            body: body,
+            auth: false,
+          )
+        : await _multipartRequest(
+            'POST',
+            '/users/register/farmer/',
+            fields: _formFields(body),
+            imageBytes: imageBytes,
+            imageFilename: imageFilename ?? 'farmer.jpg',
+            imageFieldName: imageFieldName,
+            auth: false,
+          );
     return Map<String, dynamic>.from(data as Map);
   }
 
   Future<Map<String, dynamic>> registerBusiness(
-    Map<String, dynamic> body,
-  ) async {
-    final data = await _request(
-      'POST',
-      '/users/register/business/',
-      body: body,
-      auth: false,
-    );
+    Map<String, dynamic> body, {
+    List<int>? imageBytes,
+    String? imageFilename,
+    String imageFieldName = 'business_image',
+  }) async {
+    final data = imageBytes == null
+        ? await _request(
+            'POST',
+            '/users/register/business/',
+            body: body,
+            auth: false,
+          )
+        : await _multipartRequest(
+            'POST',
+            '/users/register/business/',
+            fields: _formFields(body),
+            imageBytes: imageBytes,
+            imageFilename: imageFilename ?? 'business.jpg',
+            imageFieldName: imageFieldName,
+            auth: false,
+          );
     return Map<String, dynamic>.from(data as Map);
   }
 
@@ -160,6 +188,32 @@ class ApiService {
 
   Future<Map<String, dynamic>> getProfile() async {
     final data = await _request('GET', '/users/profile/');
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  Future<Map<String, dynamic>> getProfileSetupStatus() async {
+    final data = await _request('GET', '/users/profile/setup/');
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  Future<Map<String, dynamic>> completeProfile(
+    String role,
+    Map<String, dynamic> body, {
+    List<int>? imageBytes,
+    String? imageFilename,
+    String? imageFieldName,
+  }) async {
+    final payload = <String, dynamic>{'role': role, ...body};
+    final data = imageBytes == null
+        ? await _request('POST', '/users/profile/setup/', body: payload)
+        : await _multipartRequest(
+            'POST',
+            '/users/profile/setup/',
+            fields: _formFields(payload),
+            imageBytes: imageBytes,
+            imageFilename: imageFilename ?? 'profile.jpg',
+            imageFieldName: imageFieldName ?? 'farmer_image',
+          );
     return Map<String, dynamic>.from(data as Map);
   }
 
@@ -355,6 +409,9 @@ class ApiService {
     return raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
+  Map<String, String> _formFields(Map<String, dynamic> body) =>
+      body.map((key, value) => MapEntry(key, '$value'));
+
   Future<dynamic> _request(
     String method,
     String path, {
@@ -392,6 +449,8 @@ class ApiService {
     required Map<String, String> fields,
     required List<int> imageBytes,
     required String imageFilename,
+    String imageFieldName = 'image',
+    bool auth = true,
   }) async {
     var response = await _sendMultipart(
       method,
@@ -399,9 +458,11 @@ class ApiService {
       fields: fields,
       imageBytes: imageBytes,
       imageFilename: imageFilename,
+      imageFieldName: imageFieldName,
+      auth: auth,
     );
 
-    if (response.statusCode == 401 && _refresh != null) {
+    if (response.statusCode == 401 && auth && _refresh != null) {
       if (await _tryRefresh()) {
         response = await _sendMultipart(
           method,
@@ -409,11 +470,13 @@ class ApiService {
           fields: fields,
           imageBytes: imageBytes,
           imageFilename: imageFilename,
+          imageFieldName: imageFieldName,
+          auth: auth,
         );
       }
     }
 
-    return _handleResponse(response, auth: true, retryOn401: true);
+    return _handleResponse(response, auth: auth, retryOn401: auth);
   }
 
   dynamic _handleResponse(
@@ -489,6 +552,8 @@ class ApiService {
     required Map<String, String> fields,
     required List<int> imageBytes,
     required String imageFilename,
+    required String imageFieldName,
+    required bool auth,
   }) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}$path');
     final request = http.MultipartRequest(method, uri)
@@ -496,12 +561,12 @@ class ApiService {
       ..fields.addAll(fields)
       ..files.add(
         http.MultipartFile.fromBytes(
-          'image',
+          imageFieldName,
           imageBytes,
           filename: imageFilename,
         ),
       );
-    if (_access != null) {
+    if (auth && _access != null) {
       request.headers['Authorization'] = 'Bearer $_access';
     }
 
