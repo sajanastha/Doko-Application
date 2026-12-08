@@ -64,6 +64,7 @@ class FarmProfileView extends StatelessWidget {
             children: [
               _FarmHeader(
                 place: place.isEmpty ? 'Add your farm location' : place,
+                profileImageUrl: profile['farmer_image'] as String? ?? '',
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
@@ -173,6 +174,23 @@ class FarmProfileView extends StatelessWidget {
                           const _RowDivider(),
                           _DetailRow(label: 'District', value: v('district')),
                           const _RowDivider(),
+                          _DetailRow(label: 'Farm name', value: v('farm_name')),
+                          const _RowDivider(),
+                          _DetailRow(
+                            label: 'Products produced',
+                            value: v('products_produced'),
+                          ),
+                          const _RowDivider(),
+                          _DetailRow(
+                            label: 'Product categories',
+                            value: v('product_categories'),
+                          ),
+                          const _RowDivider(),
+                          _DetailRow(
+                            label: 'Description',
+                            value: v('farmer_description'),
+                          ),
+                          const _RowDivider(),
                           _DetailRow(label: 'Land', value: acresText),
                           const _RowDivider(),
                           _DetailRow(label: 'Farm stock', value: stockText),
@@ -196,8 +214,9 @@ class FarmProfileView extends StatelessWidget {
 
 class _FarmHeader extends StatelessWidget {
   final String place;
+  final String profileImageUrl;
 
-  const _FarmHeader({required this.place});
+  const _FarmHeader({required this.place, required this.profileImageUrl});
 
   @override
   Widget build(BuildContext context) {
@@ -263,23 +282,38 @@ class _FarmHeader extends StatelessWidget {
                   ],
                 ),
                 child: ClipOval(
-                  child: _AssetPhoto(
-                    names: const [
-                      'profile',
-                      'profile_pic',
-                      'profile_photo',
-                      'avatar',
-                    ],
-                    fallback: Container(
-                      color: AppColors.surfaceMuted,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.person,
-                        size: 42,
-                        color: AppColors.primaryDark,
-                      ),
-                    ),
-                  ),
+                  child: profileImageUrl.isEmpty
+                      ? _AssetPhoto(
+                          names: const [
+                            'profile',
+                            'profile_pic',
+                            'profile_photo',
+                            'avatar',
+                          ],
+                          fallback: Container(
+                            color: AppColors.surfaceMuted,
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.person,
+                              size: 42,
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                        )
+                      : Image.network(
+                          profileImageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                                color: AppColors.surfaceMuted,
+                                alignment: Alignment.center,
+                                child: const Icon(
+                                  Icons.person,
+                                  size: 42,
+                                  color: AppColors.primaryDark,
+                                ),
+                              ),
+                        ),
                 ),
               ),
             ),
@@ -644,7 +678,16 @@ class _EditFarmSheet extends StatefulWidget {
 
 class _EditFarmSheetState extends State<_EditFarmSheet> {
   // Fields saved on the server (same keys the backend profile uses).
-  static const _serverKeys = ['email', 'phone', 'address', 'district'];
+  static const _serverKeys = [
+    'email',
+    'phone',
+    'address',
+    'district',
+    'farm_name',
+    'products_produced',
+    'product_categories',
+    'farmer_description',
+  ];
 
   late final Map<String, TextEditingController> _server;
   late final TextEditingController _acres;
@@ -791,6 +834,28 @@ class _EditFarmSheetState extends State<_EditFarmSheet> {
             CustomTextField(
               label: 'District',
               controller: _server['district']!,
+            ),
+            const SizedBox(height: 14),
+            CustomTextField(
+              label: 'Farm or production business name',
+              controller: _server['farm_name']!,
+            ),
+            const SizedBox(height: 14),
+            CustomTextField(
+              label: 'Products produced',
+              controller: _server['products_produced']!,
+              maxLines: 2,
+            ),
+            const SizedBox(height: 14),
+            CustomTextField(
+              label: 'Product categories',
+              controller: _server['product_categories']!,
+            ),
+            const SizedBox(height: 14),
+            CustomTextField(
+              label: 'Description',
+              controller: _server['farmer_description']!,
+              maxLines: 3,
             ),
             const SizedBox(height: 14),
             CustomTextField(

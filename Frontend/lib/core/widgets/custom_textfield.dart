@@ -20,6 +20,7 @@ class CustomTextField extends StatelessWidget {
   final Widget? suffixIcon;
   final List<TextInputFormatter>? inputFormatters;
   final int? maxLength;
+  final int? maxLines;
   final ValueChanged<String>? onChanged;
 
   const CustomTextField({
@@ -35,6 +36,7 @@ class CustomTextField extends StatelessWidget {
     this.suffixIcon,
     this.inputFormatters,
     this.maxLength,
+    this.maxLines = 1,
     this.onChanged,
   });
 
@@ -55,6 +57,7 @@ class CustomTextField extends StatelessWidget {
           validator: validator,
           inputFormatters: inputFormatters,
           maxLength: maxLength,
+          maxLines: maxLines,
           onChanged: onChanged,
           style: AppTextStyles.bodyLarge,
           decoration: InputDecoration(

@@ -12,8 +12,9 @@ class AuthController extends ChangeNotifier {
   bool isLoading = false;
   bool isRefreshingProfile = false;
   String? errorMessage;
+  bool _needsProfileSetup = false;
 
-  String? role; // 'farmer' | 'business' | null (not logged in)
+  String? role; // 'farmer' | 'business' | null while profile setup is pending
   Map<String, dynamic>? profile; // from GET /api/users/profile/
   String? _username;
 
@@ -34,7 +35,8 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool get isLoggedIn => role != null;
+  bool get isLoggedIn => role != null || _needsProfileSetup;
+  bool get needsProfileSetup => _needsProfileSetup;
   bool get isFarmer => role == 'farmer';
   bool get isBusiness => role == 'business';
 
@@ -57,10 +59,19 @@ class AuthController extends ChangeNotifier {
   String get fullName => (profile?['full_name'] as String? ?? '').trim();
 
   /// Restores a session saved in secure storage on a previous app run.
-  /// Returns true only when the profile could be loaded with valid tokens.
+  /// Returns true when valid tokens restore either a profile or pending setup.
   Future<bool> restoreSession() async {
     try {
       if (!await _api.restoreSession()) return false;
+      final setup = await _api.getProfileSetupStatus();
+      if (setup['role'] == null) {
+        role = null;
+        profile = null;
+        _username = setup['username'] as String?;
+        _needsProfileSetup = true;
+        notifyListeners();
+        return true;
+      }
       final data = await _api.getProfile();
       final restoredRole = data['role'] as String?;
       if (restoredRole != 'farmer' && restoredRole != 'business') {
@@ -70,6 +81,7 @@ class AuthController extends ChangeNotifier {
       profile = data;
       role = restoredRole;
       _username = data['username'] as String?;
+      _needsProfileSetup = false;
       notifyListeners();
       return true;
     } catch (_) {
@@ -77,6 +89,7 @@ class AuthController extends ChangeNotifier {
       role = null;
       profile = null;
       _username = null;
+      _needsProfileSetup = false;
       return false;
     }
   }
@@ -103,16 +116,35 @@ class AuthController extends ChangeNotifier {
   Future<bool> register({
     required String role,
     required Map<String, dynamic> data,
+    List<int>? imageBytes,
+    String? imageFilename,
+    String? imageFieldName,
   }) async {
     isLoading = true;
     errorMessage = null;
     notifyListeners();
 
     try {
+      if (role != 'farmer' && role != 'business') {
+        errorMessage = 'Choose a farmer or business profile to continue.';
+        isLoading = false;
+        notifyListeners();
+        return false;
+      }
       if (role == 'farmer') {
-        await _api.registerFarmer(data);
+        await _api.registerFarmer(
+          data,
+          imageBytes: imageBytes,
+          imageFilename: imageFilename,
+          imageFieldName: imageFieldName ?? 'farmer_image',
+        );
       } else {
-        await _api.registerBusiness(data);
+        await _api.registerBusiness(
+          data,
+          imageBytes: imageBytes,
+          imageFilename: imageFilename,
+          imageFieldName: imageFieldName ?? 'business_image',
+        );
       }
       isLoading = false;
       notifyListeners();
@@ -141,6 +173,14 @@ class AuthController extends ChangeNotifier {
       role = user['role'] as String?;
       _username = user['username'] as String?;
 
+      if (role == null) {
+        profile = null;
+        _needsProfileSetup = true;
+        isLoading = false;
+        notifyListeners();
+        return true;
+      }
+
       if (role != 'farmer' && role != 'business') {
         _api.clearSession();
         role = null;
@@ -149,6 +189,7 @@ class AuthController extends ChangeNotifier {
         notifyListeners();
         return false;
       }
+      _needsProfileSetup = false;
 
       // The profile is only used for names and details, so a failure here
       // must not block the login.
@@ -166,6 +207,43 @@ class AuthController extends ChangeNotifier {
     } catch (_) {
       errorMessage = 'Something went wrong. Please try again.';
     }
+    isLoading = false;
+    notifyListeners();
+    return false;
+  }
+
+  Future<bool> completeProfile({
+    required String role,
+    required Map<String, dynamic> data,
+    List<int>? imageBytes,
+    String? imageFilename,
+    String? imageFieldName,
+  }) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      final saved = await _api.completeProfile(
+        role,
+        data,
+        imageBytes: imageBytes,
+        imageFilename: imageFilename,
+        imageFieldName: imageFieldName,
+      );
+      profile = saved;
+      this.role = saved['role'] as String?;
+      _username = saved['username'] as String?;
+      _needsProfileSetup = false;
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      errorMessage = e.message;
+    } catch (_) {
+      errorMessage = 'Something went wrong. Please try again.';
+    }
+
     isLoading = false;
     notifyListeners();
     return false;
@@ -198,6 +276,7 @@ class AuthController extends ChangeNotifier {
     role = null;
     profile = null;
     _username = null;
+    _needsProfileSetup = false;
     errorMessage = null;
     farmAcres = '110';
     farmStock = '4';

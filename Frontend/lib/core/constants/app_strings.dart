@@ -17,13 +17,15 @@ class AppStrings {
 
   // --- Auth: role selection ---
   static const String chooseRole = 'How will you use Doko?';
-  static const String roleShopOwner = 'I own a shop';
+  static const String roleBusiness = 'Business';
   static const String roleShopOwnerSubtitle =
-      'Buy fresh, directly from local farms';
+      'For shops, restaurants, wholesalers, retailers, and other buyers';
   static const String roleFarmer = "I'm a farmer";
-  static const String roleFarmerSubtitle = 'Sell your harvest to nearby shops';
-  static const String continueAsShopOwner = 'Continue as shop owner';
+  static const String roleFarmerSubtitle =
+      'For farmers and producers of agricultural or local products';
+  static const String continueAsShopOwner = 'Continue as business';
   static const String continueAsFarmer = 'Continue as farmer';
+  static const String continueLabel = 'Continue';
 
   // --- Auth: login ---
   static const String login = 'Log in';
@@ -42,7 +44,7 @@ class AppStrings {
   static const String help = 'Help';
   static const String joinCommunityLabel = 'Join your local food community';
   static const String grownLocallyLabel = 'Grown by you. Shared locally.';
-  static const String shopOwnerRegisterTitle = 'Fresh starts for your shop.';
+  static const String shopOwnerRegisterTitle = 'Set up your business profile.';
   static const String shopOwnerRegisterSubtitle =
       'Buy fresh, buy local. Connect directly with farmers near you.';
   static const String farmerRegisterTitle = 'Let your farm grow further.';
@@ -61,7 +63,7 @@ class AppStrings {
       'Use at least 8 characters, including a number';
   static const String agreeToTerms =
       'I agree to Doko\'s Terms of service and Privacy policy';
-  static const String createShopAccount = 'Create shop account';
+  static const String createShopAccount = 'Create business account';
   static const String createFarmAccount = 'Create farm account';
 
   // --- Marketplace (shop owner) ---
