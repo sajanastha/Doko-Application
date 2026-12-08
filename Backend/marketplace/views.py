@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.response import Response
 
@@ -158,6 +159,7 @@ class ProductListCreateView(generics.ListCreateAPIView):
 
     serializer_class = ProductSerializer
     permission_classes = [IsAuthenticated, IsFarmerOrBusiness]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     pagination_class = ProductPagination
     throttle_classes = [ProductListRateThrottle]
 
@@ -276,6 +278,7 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
     """Read a product; only the owning farmer may update or delete it."""
 
     permission_classes = [IsAuthenticated, IsFarmerOrBusiness]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     throttle_classes = [ProductDetailRateThrottle]
 
     def get_permissions(self):
