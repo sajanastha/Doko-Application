@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
@@ -23,7 +24,8 @@ class WelcomeScreen extends StatelessWidget {
           Image.asset(
             'assets/images/welcome_bg.png',
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(color: AppColors.primaryDark),
+            errorBuilder: (_, __, ___) =>
+                Container(color: AppColors.primaryDark),
           ),
           // Gradient so the text/buttons stay readable over any photo —
           // darkest at the very bottom where the buttons sit.
@@ -50,19 +52,28 @@ class WelcomeScreen extends StatelessWidget {
                         'assets/images/logo.png',
                         height: 30,
                         width: 30,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.eco, color: Colors.white, size: 30),
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.eco,
+                          color: Colors.white,
+                          size: 30,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         AppStrings.appName,
-                        style: AppTextStyles.h1.copyWith(color: Colors.white, fontSize: 34),
+                        style: AppTextStyles.h1.copyWith(
+                          color: Colors.white,
+                          fontSize: 34,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
                     AppStrings.appTagline,
-                    style: AppTextStyles.bodyMedium.copyWith(color: Colors.white.withOpacity(0.9)),
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: Colors.white.withOpacity(0.9),
+                    ),
                   ),
                   const SizedBox(height: 28),
                   CustomButton(
@@ -79,14 +90,23 @@ class WelcomeScreen extends StatelessWidget {
                     child: OutlinedButton(
                       onPressed: () => Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const RoleSelectionScreen(),
+                        ),
                       ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
                         side: const BorderSide(color: Colors.white, width: 1.2),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
-                      child: Text('Register', style: AppTextStyles.button.copyWith(color: Colors.white)),
+                      child: Text(
+                        'Register',
+                        style: AppTextStyles.button.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
                 ],

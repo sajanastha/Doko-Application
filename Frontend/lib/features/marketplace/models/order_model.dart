@@ -6,7 +6,9 @@ class OrderModel {
   final String productId;
   final String productName;
   final String buyerUsername;
+  final int? buyerProfileId;
   final String farmerUsername;
+  final int? farmerProfileId;
   final double quantity;
   final String unit;
   final double unitPrice;
@@ -20,7 +22,9 @@ class OrderModel {
     required this.productId,
     required this.productName,
     required this.buyerUsername,
+    this.buyerProfileId,
     required this.farmerUsername,
+    this.farmerProfileId,
     required this.quantity,
     required this.unit,
     required this.unitPrice,
@@ -36,7 +40,9 @@ class OrderModel {
       productId: '${json['product']}',
       productName: (json['product_name'] as String?) ?? '',
       buyerUsername: (json['buyer_username'] as String?) ?? '',
+      buyerProfileId: _asInt(json['buyer']),
       farmerUsername: (json['farmer_username'] as String?) ?? '',
+      farmerProfileId: _asInt(json['farmer']),
       quantity: double.tryParse('${json['quantity']}') ?? 0,
       unit: (json['unit'] as String?) ?? '',
       unitPrice: double.tryParse('${json['unit_price']}') ?? 0,
@@ -51,7 +57,8 @@ class OrderModel {
   bool get isAccepted => status == 'accepted';
 
   /// Orders that are finished one way or another (history).
-  bool get isClosed => status == 'rejected' || status == 'cancelled' || status == 'completed';
+  bool get isClosed =>
+      status == 'rejected' || status == 'cancelled' || status == 'completed';
 
   /// Sales that count as money coming in.
   bool get countsAsSale => status == 'accepted' || status == 'completed';
@@ -102,4 +109,9 @@ class OrderModel {
 
   static String _trim(double v) =>
       v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+
+  static int? _asInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse('$value');
+  }
 }

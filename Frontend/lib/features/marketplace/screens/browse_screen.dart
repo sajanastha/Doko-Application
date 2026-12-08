@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/segmented_toggle.dart';
@@ -11,7 +12,6 @@ import '../widgets/farm_card.dart';
 import 'farm_public_profile_screen.dart';
 import 'produce_detail_screen.dart';
 
-
 /// Data comes from the backend: the search box and the filter menu call
 /// GET /api/marketplace/products/ with `search` and `category`.
 class BrowseScreen extends StatefulWidget {
@@ -20,7 +20,11 @@ class BrowseScreen extends StatefulWidget {
   /// False when the screen is used as a bottom-nav tab (nothing to go back to).
   final bool showBackButton;
 
-  const BrowseScreen({super.key, this.initialTabIndex = 0, this.showBackButton = true});
+  const BrowseScreen({
+    super.key,
+    this.initialTabIndex = 0,
+    this.showBackButton = true,
+  });
 
   @override
   State<BrowseScreen> createState() => _BrowseScreenState();
@@ -96,7 +100,11 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.search, color: AppColors.textSecondary, size: 20),
+                    Icon(
+                      Icons.search,
+                      color: AppColors.textSecondary,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
@@ -106,12 +114,16 @@ class _BrowseScreenState extends State<BrowseScreen> {
                         style: AppTextStyles.bodyMedium,
                         decoration: InputDecoration(
                           hintText: 'Search produce',
-                          hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                          hintStyle: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           filled: false,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                          ),
                         ),
                       ),
                     ),
@@ -120,16 +132,25 @@ class _BrowseScreenState extends State<BrowseScreen> {
                       icon: Icon(
                         Icons.tune,
                         size: 18,
-                        color: products.category == null ? AppColors.textSecondary : AppColors.primaryDark,
+                        color: products.category == null
+                            ? AppColors.textSecondary
+                            : AppColors.primaryDark,
                       ),
-                      onSelected: (value) => context.read<ProductsController>().loadProducts(
-                        search: _searchController.text,
-                        category: value == '' ? null : value,
-                      ),
+                      onSelected: (value) =>
+                          context.read<ProductsController>().loadProducts(
+                            search: _searchController.text,
+                            category: value == '' ? null : value,
+                          ),
                       itemBuilder: (_) => [
-                        const PopupMenuItem<String?>(value: '', child: Text('All categories')),
+                        const PopupMenuItem<String?>(
+                          value: '',
+                          child: Text('All categories'),
+                        ),
                         ..._categories.entries.map(
-                              (e) => PopupMenuItem<String?>(value: e.key, child: Text(e.value)),
+                          (e) => PopupMenuItem<String?>(
+                            value: e.key,
+                            child: Text(e.value),
+                          ),
                         ),
                       ],
                     ),
@@ -141,8 +162,14 @@ class _BrowseScreenState extends State<BrowseScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: SegmentedToggle(
                 options: const [
-                  SegmentedOption(icon: Icons.shopping_basket_outlined, label: 'Products'),
-                  SegmentedOption(icon: Icons.landscape_outlined, label: 'Farms'),
+                  SegmentedOption(
+                    icon: Icons.shopping_basket_outlined,
+                    label: 'Products',
+                  ),
+                  SegmentedOption(
+                    icon: Icons.landscape_outlined,
+                    label: 'Farms',
+                  ),
                 ],
                 selectedIndex: _tabIndex,
                 onChanged: (i) => setState(() => _tabIndex = i),
@@ -157,14 +184,17 @@ class _BrowseScreenState extends State<BrowseScreen> {
   }
 
   Widget _buildBody(ProductsController products, bool isProducts) {
-    if (products.isLoading && products.products.isEmpty) return const LoadingView();
+    if (products.isLoading && products.products.isEmpty)
+      return const LoadingView();
     if (products.error != null && products.products.isEmpty) {
       return ErrorView(
         message: products.error!,
         onRetry: () => products.loadProducts(keepFilters: true),
       );
     }
-    return isProducts ? _buildProductsGrid(products) : _buildFarmsList(products);
+    return isProducts
+        ? _buildProductsGrid(products)
+        : _buildFarmsList(products);
   }
 
   Widget _buildProductsGrid(ProductsController products) {
@@ -193,7 +223,9 @@ class _BrowseScreenState extends State<BrowseScreen> {
           width: double.infinity,
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => ProduceDetailScreen(produce: items[i])),
+            MaterialPageRoute(
+              builder: (_) => ProduceDetailScreen(produce: items[i]),
+            ),
           ),
         ),
       ),
@@ -220,7 +252,9 @@ class _BrowseScreenState extends State<BrowseScreen> {
           farm: farms[i],
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => FarmPublicProfileScreen(farm: farms[i])),
+            MaterialPageRoute(
+              builder: (_) => FarmPublicProfileScreen(farm: farms[i]),
+            ),
           ),
         ),
       ),
