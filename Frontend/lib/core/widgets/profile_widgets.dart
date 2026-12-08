@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../features/auth/controllers/auth_controller.dart';
 import '../../features/auth/screens/welcome_screen.dart';
+import '../../features/chat/controllers/conversations_controller.dart';
 import '../../features/marketplace/controllers/orders_controller.dart';
 import '../../features/marketplace/controllers/products_controller.dart';
 import '../constants/app_colors.dart';
@@ -14,15 +16,19 @@ class ProfileField {
   final String key;
   final String label;
   final TextInputType keyboardType;
-  const ProfileField(this.key, this.label, {this.keyboardType = TextInputType.text});
+  const ProfileField(
+    this.key,
+    this.label, {
+    this.keyboardType = TextInputType.text,
+  });
 }
 
 /// Bottom sheet that edits the logged-in user's profile (PATCH /api/users/profile/).
 Future<void> showEditProfileSheet(
-    BuildContext context, {
-      required String title,
-      required List<ProfileField> fields,
-    }) {
+  BuildContext context, {
+  required String title,
+  required List<ProfileField> fields,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -87,11 +93,16 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     if (ok) {
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile updated'), backgroundColor: AppColors.success),
+        const SnackBar(
+          content: Text('Profile updated'),
+          backgroundColor: AppColors.success,
+        ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(auth.errorMessage ?? 'Could not save your changes.')),
+        SnackBar(
+          content: Text(auth.errorMessage ?? 'Could not save your changes.'),
+        ),
       );
     }
   }
@@ -99,7 +110,12 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -116,7 +132,11 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               const SizedBox(height: 14),
             ],
             const SizedBox(height: 4),
-            CustomButton(label: 'Save changes', isLoading: _saving, onPressed: _save),
+            CustomButton(
+              label: 'Save changes',
+              isLoading: _saving,
+              onPressed: _save,
+            ),
           ],
         ),
       ),
@@ -133,8 +153,14 @@ Future<void> confirmLogout(BuildContext context) async {
       title: const Text('Log out?'),
       content: const Text('You will need to log in again to use Doko.'),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Log out')),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Log out'),
+        ),
       ],
     ),
   );
@@ -144,13 +170,15 @@ Future<void> confirmLogout(BuildContext context) async {
   final auth = context.read<AuthController>();
   final products = context.read<ProductsController>();
   final orders = context.read<OrdersController>();
+  final conversations = context.read<ConversationsController>();
 
   await auth.logout();
   products.reset();
   orders.reset();
+  conversations.clear();
 
   navigator.pushAndRemoveUntil(
     MaterialPageRoute(builder: (_) => const WelcomeScreen()),
-        (route) => false,
+    (route) => false,
   );
 }

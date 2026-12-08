@@ -12,12 +12,14 @@ class AppStrings {
 
   // --- App-wide ---
   static const String appName = 'Doko';
-  static const String appTagline = 'Fresh from farm to your shelf, every morning';
+  static const String appTagline =
+      'Fresh from farm to your shelf, every morning';
 
   // --- Auth: role selection ---
   static const String chooseRole = 'How will you use Doko?';
   static const String roleShopOwner = 'I own a shop';
-  static const String roleShopOwnerSubtitle = 'Buy fresh, directly from local farms';
+  static const String roleShopOwnerSubtitle =
+      'Buy fresh, directly from local farms';
   static const String roleFarmer = "I'm a farmer";
   static const String roleFarmerSubtitle = 'Sell your harvest to nearby shops';
   static const String continueAsShopOwner = 'Continue as shop owner';
@@ -26,7 +28,8 @@ class AppStrings {
   // --- Auth: login ---
   static const String login = 'Log in';
   static const String welcomeBack = 'Welcome back.';
-  static const String welcomeBackSubtitle = 'Your next fresh connection is right here.';
+  static const String welcomeBackSubtitle =
+      'Your next fresh connection is right here.';
   static const String usernameOrEmail = 'Username/Email';
   static const String password = 'Password';
   static const String rememberMe = 'Remember Me';
@@ -54,13 +57,16 @@ class AppStrings {
   static const String whatDoYouGrow = 'What do you grow?';
   static const String createPassword = 'Create a password';
   static const String confirmPassword = 'Confirm password';
-  static const String passwordHint = 'Use at least 8 characters, including a number';
-  static const String agreeToTerms = 'I agree to Doko\'s Terms of service and Privacy policy';
+  static const String passwordHint =
+      'Use at least 8 characters, including a number';
+  static const String agreeToTerms =
+      'I agree to Doko\'s Terms of service and Privacy policy';
   static const String createShopAccount = 'Create shop account';
   static const String createFarmAccount = 'Create farm account';
 
   // --- Marketplace (shop owner) ---
-  static const String goodMorning = 'Good morning'; // append name, e.g. "$goodMorning, Asha"
+  static const String goodMorning =
+      'Good morning'; // append name, e.g. "$goodMorning, Asha"
   static const String searchProduceOrFarmers = 'Search produce or farmers';
   static const String allProduce = 'All produce';
   static const String vegetables = 'Vegetables';
@@ -142,7 +148,8 @@ class AppStrings {
   static const String repeatOrders = 'Repeat orders';
   static const String followedFarms = 'Followed farms';
   static const String deliveryAddresses = 'Delivery addresses';
-  static const String notificationsAndPreferences = 'Notifications & preferences';
+  static const String notificationsAndPreferences =
+      'Notifications & preferences';
   static const String helpAndSupport = 'Help & support';
   static const String logOut = 'Log out';
   static const String paymentsAndEarnings = 'Payments & earnings';
@@ -157,16 +164,20 @@ class AppStrings {
   static const String seeAll = 'See all';
   static const String loading = 'Loading...';
   static const String tryAgain = 'Try again';
-  static const String somethingWentWrong = 'Something went wrong. Please try again.';
+  static const String somethingWentWrong =
+      'Something went wrong. Please try again.';
   static const String noInternetConnection = 'No internet connection';
 
   // --- Validation messages (Section 1.9, Functional Requirements) ---
   static const String fieldRequired = 'This field is required';
-  static const String fillAllRequiredFields = 'Please fill in all required fields';
+  static const String fillAllRequiredFields =
+      'Please fill in all required fields';
   static const String invalidPhoneNumber = 'Please enter a valid phone number';
-  static const String passwordTooShort = 'Password must be at least 8 characters';
+  static const String passwordTooShort =
+      'Password must be at least 8 characters';
   static const String passwordsDoNotMatch = 'Passwords do not match';
   static const String enterValidQuantity = 'Please enter a valid quantity';
   static const String priceCannotBeNegative = 'Price cannot be negative';
-  static const String mustAgreeToTerms = 'You must agree to the Terms of Service to continue';
+  static const String mustAgreeToTerms =
+      'You must agree to the Terms of Service to continue';
 }

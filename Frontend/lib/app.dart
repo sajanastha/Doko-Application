@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import 'core/constants/app_colors.dart';
 import 'core/constants/app_strings.dart';
+import 'core/constants/app_text_styles.dart';
 import 'core/services/api_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/controllers/auth_controller.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/welcome_screen.dart';
+import 'features/chat/controllers/conversations_controller.dart';
+import 'features/farmer_dashboard/screens/dashboard_screen.dart';
 import 'features/marketplace/controllers/orders_controller.dart';
 import 'features/marketplace/controllers/products_controller.dart';
+import 'features/marketplace/screens/marketplace_home_screen.dart';
 
 /// Root widget of the Doko app.
 /// Holds the MaterialApp config — theme, title, and the first screen
@@ -26,6 +32,7 @@ class _DokoAppState extends State<DokoApp> {
   late final AuthController _auth = AuthController();
   late final ProductsController _products = ProductsController();
   late final OrdersController _orders = OrdersController();
+  late final ConversationsController _conversations = ConversationsController();
 
   @override
   void initState() {
@@ -36,9 +43,10 @@ class _DokoAppState extends State<DokoApp> {
       _auth.clearLocalState();
       _products.reset();
       _orders.reset();
+      _conversations.clear();
       _navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const LoginScreen()),
-            (route) => false,
+        (route) => false,
       );
     };
   }
@@ -50,6 +58,9 @@ class _DokoAppState extends State<DokoApp> {
         ChangeNotifierProvider<AuthController>.value(value: _auth),
         ChangeNotifierProvider<ProductsController>.value(value: _products),
         ChangeNotifierProvider<OrdersController>.value(value: _orders),
+        ChangeNotifierProvider<ConversationsController>.value(
+          value: _conversations,
+        ),
       ],
       child: MaterialApp(
         navigatorKey: _navigatorKey,
@@ -60,7 +71,80 @@ class _DokoAppState extends State<DokoApp> {
         // The first screen a user sees — photo + Login/Register choice.
         // LoginScreen itself decides where to go next based on
         // AuthController.role once login succeeds.
-        home: const WelcomeScreen(),
+        home: const _StartupGate(),
+      ),
+    );
+  }
+}
+
+class _StartupGate extends StatefulWidget {
+  const _StartupGate();
+
+  @override
+  State<_StartupGate> createState() => _StartupGateState();
+}
+
+class _StartupGateState extends State<_StartupGate> {
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _restore());
+  }
+
+  Future<void> _restore() async {
+    final auth = context.read<AuthController>();
+    await auth.restoreSession();
+    if (!mounted) return;
+    setState(() => _loading = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const _SplashScreen();
+
+    final auth = context.watch<AuthController>();
+    if (auth.isFarmer) return const FarmerDashboardScreen();
+    if (auth.isBusiness) return const MarketplaceHomeScreen();
+    return const WelcomeScreen();
+  }
+}
+
+class _SplashScreen extends StatelessWidget {
+  const _SplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/images/logo.png',
+              width: 96,
+              height: 96,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.eco_rounded,
+                size: 72,
+                color: AppColors.primaryDark,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(AppStrings.appName, style: AppTextStyles.h1),
+            const SizedBox(height: 24),
+            const SizedBox(
+              height: 24,
+              width: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: AppColors.primaryDark,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

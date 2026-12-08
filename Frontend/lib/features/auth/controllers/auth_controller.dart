@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/services/api_service.dart';
 
 /// Holds login state, the current user's role and their profile, app-wide.
@@ -9,6 +10,7 @@ class AuthController extends ChangeNotifier {
   final ApiService _api = ApiService.instance;
 
   bool isLoading = false;
+  bool isRefreshingProfile = false;
   String? errorMessage;
 
   String? role; // 'farmer' | 'business' | null (not logged in)
@@ -36,6 +38,13 @@ class AuthController extends ChangeNotifier {
   bool get isFarmer => role == 'farmer';
   bool get isBusiness => role == 'business';
 
+  /// UserProfile id used as participant id by the chat API.
+  int? get profileId {
+    final value = profile?['id'];
+    if (value is int) return value;
+    return int.tryParse('$value');
+  }
+
   /// Name shown in greetings: first name if we have one, otherwise the
   /// part of the username/email before the "@".
   String get displayName {
@@ -47,9 +56,54 @@ class AuthController extends ChangeNotifier {
 
   String get fullName => (profile?['full_name'] as String? ?? '').trim();
 
+  /// Restores a session saved in secure storage on a previous app run.
+  /// Returns true only when the profile could be loaded with valid tokens.
+  Future<bool> restoreSession() async {
+    try {
+      if (!await _api.restoreSession()) return false;
+      final data = await _api.getProfile();
+      final restoredRole = data['role'] as String?;
+      if (restoredRole != 'farmer' && restoredRole != 'business') {
+        _api.clearSession();
+        return false;
+      }
+      profile = data;
+      role = restoredRole;
+      _username = data['username'] as String?;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      _api.clearSession();
+      role = null;
+      profile = null;
+      _username = null;
+      return false;
+    }
+  }
+
+  /// Reloads the profile from GET /api/users/profile/.
+  Future<void> refreshProfile() async {
+    if (isRefreshingProfile) return;
+    isRefreshingProfile = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      profile = await _api.getProfile();
+    } on ApiException catch (e) {
+      errorMessage = e.message;
+    } catch (_) {
+      errorMessage = 'Could not load your profile.';
+    }
+    isRefreshingProfile = false;
+    notifyListeners();
+  }
+
   /// Registers a farmer or a business. [data] holds the form fields
   /// (see register_screen.dart). Returns true on success.
-  Future<bool> register({required String role, required Map<String, dynamic> data}) async {
+  Future<bool> register({
+    required String role,
+    required Map<String, dynamic> data,
+  }) async {
     isLoading = true;
     errorMessage = null;
     notifyListeners();
@@ -74,7 +128,10 @@ class AuthController extends ChangeNotifier {
   }
 
   /// [identifier] is the email or the username.
-  Future<bool> login({required String identifier, required String password}) async {
+  Future<bool> login({
+    required String identifier,
+    required String password,
+  }) async {
     isLoading = true;
     errorMessage = null;
     notifyListeners();

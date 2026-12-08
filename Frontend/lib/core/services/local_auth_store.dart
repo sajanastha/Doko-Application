@@ -14,7 +14,8 @@
 class LocalUserRecord {
   final String fullName;
   final String password;
-  final String role; // 'farmer' | 'business' — matches the Django model's choices
+  final String
+  role; // 'farmer' | 'business' — matches the Django model's choices
   final String phone;
 
   LocalUserRecord({

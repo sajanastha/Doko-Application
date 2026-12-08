@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../constants/app_colors.dart';
 
 /// Base card used everywhere — produce cards, order cards, stat cards,
@@ -42,15 +43,15 @@ class AppCard extends StatelessWidget {
       child: footer == null
           ? child
           : Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          child,
-          const SizedBox(height: 10),
-          Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 8),
-          footer!,
-        ],
-      ),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                child,
+                const SizedBox(height: 10),
+                Divider(height: 1, color: AppColors.border),
+                const SizedBox(height: 8),
+                footer!,
+              ],
+            ),
     );
 
     if (onTap == null) return card;

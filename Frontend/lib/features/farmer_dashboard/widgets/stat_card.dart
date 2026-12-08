@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 
@@ -8,11 +9,7 @@ class StatCard extends StatelessWidget {
   final String label;
   final String value;
 
-  const StatCard({
-    super.key,
-    required this.label,
-    required this.value,
-  });
+  const StatCard({super.key, required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -26,11 +23,19 @@ class StatCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: AppTextStyles.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(
+            label,
+            style: AppTextStyles.bodySmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 6),
           Text(
             value,
-            style: AppTextStyles.h2.copyWith(fontSize: 20, color: AppColors.primaryDark),
+            style: AppTextStyles.h2.copyWith(
+              fontSize: 20,
+              color: AppColors.primaryDark,
+            ),
           ),
         ],
       ),

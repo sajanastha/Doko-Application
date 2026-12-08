@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
@@ -36,7 +37,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _mobileController = TextEditingController();
-  final _locationController = TextEditingController(); // Shop address OR Farm location
+  final _locationController =
+      TextEditingController(); // Shop address OR Farm location
   final _shopNameController = TextEditingController(); // Business-only
   final _businessTypeController = TextEditingController(); // Business-only
   final _districtController = TextEditingController(); // Farmer-only
@@ -82,12 +84,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final businessType = _businessTypeController.text.trim();
     final district = _districtController.text.trim();
 
-    final missing = fullName.isEmpty ||
+    final missing =
+        fullName.isEmpty ||
         email.isEmpty ||
         phone.isEmpty ||
         location.isEmpty ||
         _passwordController.text.isEmpty ||
-        (_isShopOwner ? (shopName.isEmpty || businessType.isEmpty) : district.isEmpty);
+        (_isShopOwner
+            ? (shopName.isEmpty || businessType.isEmpty)
+            : district.isEmpty);
     if (missing) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text(AppStrings.fillAllRequiredFields)),
@@ -136,7 +141,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (!success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(auth.errorMessage ?? AppStrings.somethingWentWrong)),
+        SnackBar(
+          content: Text(auth.errorMessage ?? AppStrings.somethingWentWrong),
+        ),
       );
       return;
     }
@@ -151,7 +158,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         backgroundColor: AppColors.success,
       ),
     );
-    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+    );
   }
 
   @override
@@ -167,18 +177,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
               _buildHeader(),
               const SizedBox(height: 20),
               Text(
-                _isShopOwner ? AppStrings.joinCommunityLabel.toUpperCase() : AppStrings.grownLocallyLabel.toUpperCase(),
+                _isShopOwner
+                    ? AppStrings.joinCommunityLabel.toUpperCase()
+                    : AppStrings.grownLocallyLabel.toUpperCase(),
                 style: AppTextStyles.caption.copyWith(letterSpacing: 0.6),
               ),
               const SizedBox(height: 8),
               Text(
-                _isShopOwner ? AppStrings.shopOwnerRegisterTitle : AppStrings.farmerRegisterTitle,
+                _isShopOwner
+                    ? AppStrings.shopOwnerRegisterTitle
+                    : AppStrings.farmerRegisterTitle,
                 style: AppTextStyles.h1,
               ),
               const SizedBox(height: 8),
               Text(
-                _isShopOwner ? AppStrings.shopOwnerRegisterSubtitle : AppStrings.farmerRegisterSubtitle,
-                style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                _isShopOwner
+                    ? AppStrings.shopOwnerRegisterSubtitle
+                    : AppStrings.farmerRegisterSubtitle,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 20),
               _buildRoleToggle(),
@@ -229,9 +247,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ],
 
               CustomTextField(
-                label: _isShopOwner ? AppStrings.shopAddress : AppStrings.farmLocation,
+                label: _isShopOwner
+                    ? AppStrings.shopAddress
+                    : AppStrings.farmLocation,
                 controller: _locationController,
-                hintText: _isShopOwner ? 'Area, municipality or city' : 'Village or municipality',
+                hintText: _isShopOwner
+                    ? 'Area, municipality or city'
+                    : 'Village or municipality',
                 prefixIcon: Icons.location_on_outlined,
               ),
               const SizedBox(height: 16),
@@ -255,11 +277,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 helperText: AppStrings.passwordHint,
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    _obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
                     size: 20,
                     color: AppColors.textSecondary,
                   ),
-                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
               const SizedBox(height: 16),
@@ -271,11 +296,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 hintText: 'Re-enter your password',
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    _obscureConfirmPassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
                     size: 20,
                     color: AppColors.textSecondary,
                   ),
-                  onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                  onPressed: () => setState(
+                    () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -285,7 +314,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               Consumer<AuthController>(
                 builder: (context, auth, _) => CustomButton(
-                  label: _isShopOwner ? AppStrings.createShopAccount : AppStrings.createFarmAccount,
+                  label: _isShopOwner
+                      ? AppStrings.createShopAccount
+                      : AppStrings.createFarmAccount,
                   icon: Icons.arrow_forward,
                   isLoading: auth.isLoading,
                   onPressed: _onSubmit,
@@ -343,7 +374,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Icon(Icons.eco, color: AppColors.primaryDark, size: 22),
             ),
             const SizedBox(width: 6),
-            Text(AppStrings.appName, style: AppTextStyles.h3.copyWith(color: AppColors.primaryDark)),
+            Text(
+              AppStrings.appName,
+              style: AppTextStyles.h3.copyWith(color: AppColors.primaryDark),
+            ),
           ],
         ),
         TextButton(
@@ -463,12 +497,18 @@ class _ToggleTab extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 16, color: selected ? AppColors.textOnDark : AppColors.textSecondary),
+            Icon(
+              icon,
+              size: 16,
+              color: selected ? AppColors.textOnDark : AppColors.textSecondary,
+            ),
             const SizedBox(width: 6),
             Text(
               label,
               style: AppTextStyles.bodySmall.copyWith(
-                color: selected ? AppColors.textOnDark : AppColors.textSecondary,
+                color: selected
+                    ? AppColors.textOnDark
+                    : AppColors.textSecondary,
                 fontWeight: FontWeight.w600,
               ),
             ),
