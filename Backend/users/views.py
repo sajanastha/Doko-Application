@@ -2,6 +2,8 @@ from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.db import transaction
+from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import (
@@ -23,8 +25,11 @@ from .serializers import (
     BusinessRegistrationSerializer,
     FarmerProfileSerializer,
     FarmerRegistrationSerializer,
+    ProfileSetupSerializer,
     UserLoginSerializer,
 )
+
+User = get_user_model()
 
 
 class FarmerRegisterView(generics.CreateAPIView):
@@ -108,6 +113,47 @@ class ProfileView(generics.RetrieveUpdateAPIView):
         return self.request.user.profile
 
 
+class ProfileSetupView(APIView):
+    """Create the one-time role profile for an authenticated legacy account."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+        profile = UserProfile.objects.filter(user=request.user).first()
+        return Response(
+            {
+                'role': profile.role if profile else None,
+                'username': request.user.username,
+            }
+        )
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        User.objects.select_for_update().get(pk=request.user.pk)
+        if UserProfile.objects.filter(user=request.user).exists():
+            return Response(
+                {'detail': 'A profile has already been created for this account.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        serializer = ProfileSetupSerializer(
+            data=request.data,
+            context={'request': request},
+        )
+        serializer.is_valid(raise_exception=True)
+        profile = serializer.save(user=request.user)
+
+        profile_serializer = (
+            FarmerProfileSerializer
+            if profile.role == UserProfile.ROLE_FARMER
+            else BusinessProfileSerializer
+        )
+        return Response(
+            profile_serializer(profile, context={'request': request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
 class FarmerProfileView(ProfileView):
     """Farmer-only profile endpoint."""
 
@@ -141,5 +187,6 @@ __all__ = [
     'LoginView',
     'LogoutView',
     'ProfileView',
+    'ProfileSetupView',
     'TokenRefreshView',
 ]
