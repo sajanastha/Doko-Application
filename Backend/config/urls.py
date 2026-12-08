@@ -1,6 +1,8 @@
 
+from django.conf import settings
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import include, path, re_path
+from django.views.static import serve
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -9,4 +11,12 @@ urlpatterns = [
     path('api/marketplace/', include('marketplace.urls')),
     path('api/orders/', include('orders.urls')),
     path('api/chat/', include('chat.urls')),
+]
+
+urlpatterns += [
+    re_path(
+        r'^media/(?P<path>.*)$',
+        serve,
+        {'document_root': settings.MEDIA_ROOT},
+    )
 ]

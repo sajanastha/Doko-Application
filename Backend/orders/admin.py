@@ -15,7 +15,7 @@ class OrderAdmin(admin.ModelAdmin):
         'status',
         'created_at',
     )
-    list_filter = ('status', 'unit', 'created_at')
+    list_filter = ('status', 'created_at')
     search_fields = (
         'product__name',
         'buyer__user__username',
