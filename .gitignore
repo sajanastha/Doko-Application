@@ -10,3 +10,7 @@ __pycache__/
 .idea/
 .dart_tool/
 build/
+
+# Local runtime data (never commit)
+Backend/db.sqlite3
+Backend/media/
