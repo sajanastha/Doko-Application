@@ -92,6 +92,7 @@ INSTALLED_APPS = [
     'marketplace',
     'orders',
     'chat',
+    'notifications',
     'reports',
     'adminpanel',
 ]
