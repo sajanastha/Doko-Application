@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -7,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TransactionTestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import AccessToken
@@ -535,12 +537,25 @@ class ChatWebSocketTests(TransactionTestCase):
         self.assertEqual(messages[0].sender, self.farmer.profile)
         self.assertEqual(messages[1].sender, self.business.profile)
 
-    def test_websocket_accepts_query_parameter_token(self):
+    def test_websocket_rejects_query_parameter_token(self):
         async def scenario():
             communicator = WebsocketCommunicator(
                 application,
                 f'{websocket_path(self.conversation)}?token='
                 f'{token_for(self.farmer)}',
+            )
+            connected, code = await communicator.connect()
+            self.assertFalse(connected)
+            self.assertEqual(code, 4401)
+
+        async_to_sync(scenario)()
+
+    def test_websocket_accepts_flutter_subprotocol_token(self):
+        async def scenario():
+            communicator = WebsocketCommunicator(
+                application,
+                websocket_path(self.conversation),
+                subprotocols=[f'doko-auth.{token_for(self.farmer)}'],
             )
             connected, _ = await communicator.connect()
             self.assertTrue(connected)
@@ -564,6 +579,24 @@ class ChatWebSocketTests(TransactionTestCase):
                 headers=[(b'authorization', b'Bearer invalid-token')],
             )
             connected, code = await invalid_token.connect()
+            self.assertFalse(connected)
+            self.assertEqual(code, 4401)
+
+            expired_token = AccessToken.for_user(self.farmer)
+            expired_token.set_exp(
+                from_time=timezone.now() - timedelta(days=2),
+            )
+            expired = WebsocketCommunicator(
+                application,
+                websocket_path(self.conversation),
+                headers=[
+                    (
+                        b'authorization',
+                        f'Bearer {expired_token}'.encode(),
+                    )
+                ],
+            )
+            connected, code = await expired.connect()
             self.assertFalse(connected)
             self.assertEqual(code, 4401)
 

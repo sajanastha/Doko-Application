@@ -1,5 +1,15 @@
 from django.db import models
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
+
+
+PROFILE_IMAGE_MAX_BYTES = 5 * 1024 * 1024
+
+
+def validate_profile_image_size(image):
+    if image.size > PROFILE_IMAGE_MAX_BYTES:
+        raise ValidationError('Profile images must be 5 MB or smaller.')
 
 
 class UserProfile(models.Model):
@@ -41,6 +51,19 @@ class UserProfile(models.Model):
         max_length=100,
         blank=True
     )
+    farm_name = models.CharField(max_length=255, blank=True)
+    products_produced = models.TextField(blank=True)
+    product_categories = models.TextField(blank=True)
+    farmer_description = models.TextField(blank=True)
+    farmer_image = models.ImageField(
+        upload_to='profiles/farmers/%Y/%m/',
+        blank=True,
+        null=True,
+        validators=[
+            FileExtensionValidator(['jpg', 'jpeg', 'png']),
+            validate_profile_image_size,
+        ],
+    )
 
     # Business/company profile fields.
     company_name = models.CharField(
@@ -58,6 +81,26 @@ class UserProfile(models.Model):
     contact_number = models.CharField(
         max_length=20,
         blank=True
+    )
+    products_interested = models.TextField(blank=True)
+    business_description = models.TextField(blank=True)
+    business_image = models.ImageField(
+        upload_to='profiles/businesses/%Y/%m/',
+        blank=True,
+        null=True,
+        validators=[
+            FileExtensionValidator(['jpg', 'jpeg', 'png']),
+            validate_profile_image_size,
+        ],
+    )
+    cover_image = models.ImageField(
+        upload_to='profiles/covers/%Y/%m/',
+        blank=True,
+        null=True,
+        validators=[
+            FileExtensionValidator(['jpg', 'jpeg', 'png']),
+            validate_profile_image_size,
+        ],
     )
 
     created_at = models.DateTimeField(auto_now_add=True)

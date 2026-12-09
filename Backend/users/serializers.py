@@ -1,12 +1,31 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import FileExtensionValidator
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from api.models import UserProfile
+from api.models import UserProfile, validate_profile_image_size
 
 User = get_user_model()
+PROFILE_IMAGE_VALIDATORS = [
+    FileExtensionValidator(['jpg', 'jpeg', 'png']),
+    validate_profile_image_size,
+]
+
+
+def validate_phone_number(value, max_digits=15):
+    allowed_characters = set('0123456789+()- ')
+    digits = [character for character in value if character.isdigit()]
+    if (
+        not value
+        or any(character not in allowed_characters for character in value)
+        or not 7 <= len(digits) <= max_digits
+    ):
+        raise serializers.ValidationError(
+            'Enter a valid phone number with 7 to '
+            f'{max_digits} digits.'
+        )
 
 
 class BaseRegistrationSerializer(serializers.ModelSerializer):
@@ -59,6 +78,10 @@ class BaseRegistrationSerializer(serializers.ModelSerializer):
             )
         return value
 
+    def validate_phone(self, value):
+        validate_phone_number(value)
+        return value
+
     def validate(self, attrs):
         password = attrs.get('password')
         user_data = attrs.get('user', {})
@@ -98,11 +121,31 @@ class FarmerRegistrationSerializer(BaseRegistrationSerializer):
     role_value = UserProfile.ROLE_FARMER
     address = serializers.CharField(max_length=255)
     district = serializers.CharField(max_length=100)
+    farm_name = serializers.CharField(
+        max_length=255, required=False, allow_blank=True
+    )
+    products_produced = serializers.CharField(
+        required=False, allow_blank=True, style={'base_template': 'textarea.html'}
+    )
+    product_categories = serializers.CharField(
+        required=False, allow_blank=True, style={'base_template': 'textarea.html'}
+    )
+    farmer_description = serializers.CharField(
+        required=False, allow_blank=True, style={'base_template': 'textarea.html'}
+    )
+    farmer_image = serializers.ImageField(
+        required=False, allow_null=True, validators=PROFILE_IMAGE_VALIDATORS
+    )
 
     class Meta(BaseRegistrationSerializer.Meta):
         fields = BaseRegistrationSerializer.Meta.fields + [
             'address',
             'district',
+            'farm_name',
+            'products_produced',
+            'product_categories',
+            'farmer_description',
+            'farmer_image',
         ]
 
 
@@ -112,6 +155,15 @@ class BusinessRegistrationSerializer(BaseRegistrationSerializer):
     business_type = serializers.CharField(max_length=100)
     company_address = serializers.CharField(max_length=255)
     contact_number = serializers.CharField(max_length=20)
+    products_interested = serializers.CharField(
+        required=False, allow_blank=True, style={'base_template': 'textarea.html'}
+    )
+    business_description = serializers.CharField(
+        required=False, allow_blank=True, style={'base_template': 'textarea.html'}
+    )
+    business_image = serializers.ImageField(
+        required=False, allow_null=True, validators=PROFILE_IMAGE_VALIDATORS
+    )
 
     class Meta(BaseRegistrationSerializer.Meta):
         fields = BaseRegistrationSerializer.Meta.fields + [
@@ -119,7 +171,14 @@ class BusinessRegistrationSerializer(BaseRegistrationSerializer):
             'business_type',
             'company_address',
             'contact_number',
+            'products_interested',
+            'business_description',
+            'business_image',
         ]
+
+    def validate_contact_number(self, value):
+        validate_phone_number(value, max_digits=20)
+        return value
 
 
 class BaseProfileSerializer(serializers.ModelSerializer):
@@ -133,6 +192,11 @@ class BaseProfileSerializer(serializers.ModelSerializer):
     )
     role = serializers.CharField(read_only=True)
     created_at = serializers.DateTimeField(read_only=True)
+    cover_image = serializers.ImageField(
+        required=False,
+        allow_null=True,
+        validators=PROFILE_IMAGE_VALIDATORS,
+    )
 
     class Meta:
         model = UserProfile
@@ -144,6 +208,7 @@ class BaseProfileSerializer(serializers.ModelSerializer):
             'phone',
             'role',
             'created_at',
+            'cover_image',
         ]
 
     def validate_email(self, value):
@@ -157,6 +222,11 @@ class BaseProfileSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 'This email is already registered.'
             )
+        return value
+
+    def validate_phone(self, value):
+        if value:
+            validate_phone_number(value)
         return value
 
     def update(self, instance, validated_data):
@@ -178,11 +248,25 @@ class FarmerProfileSerializer(BaseProfileSerializer):
     district = serializers.CharField(
         max_length=100, required=False, allow_blank=True
     )
+    farm_name = serializers.CharField(
+        max_length=255, required=False, allow_blank=True
+    )
+    products_produced = serializers.CharField(required=False, allow_blank=True)
+    product_categories = serializers.CharField(required=False, allow_blank=True)
+    farmer_description = serializers.CharField(required=False, allow_blank=True)
+    farmer_image = serializers.ImageField(
+        required=False, allow_null=True, validators=PROFILE_IMAGE_VALIDATORS
+    )
 
     class Meta(BaseProfileSerializer.Meta):
         fields = BaseProfileSerializer.Meta.fields + [
             'address',
             'district',
+            'farm_name',
+            'products_produced',
+            'product_categories',
+            'farmer_description',
+            'farmer_image',
         ]
 
 
@@ -199,6 +283,13 @@ class BusinessProfileSerializer(BaseProfileSerializer):
     contact_number = serializers.CharField(
         max_length=20, required=False, allow_blank=True
     )
+    products_interested = serializers.CharField(required=False, allow_blank=True)
+    business_description = serializers.CharField(
+        required=False, allow_blank=True
+    )
+    business_image = serializers.ImageField(
+        required=False, allow_null=True, validators=PROFILE_IMAGE_VALIDATORS
+    )
 
     class Meta(BaseProfileSerializer.Meta):
         fields = BaseProfileSerializer.Meta.fields + [
@@ -206,7 +297,15 @@ class BusinessProfileSerializer(BaseProfileSerializer):
             'business_type',
             'company_address',
             'contact_number',
+            'products_interested',
+            'business_description',
+            'business_image',
         ]
+
+    def validate_contact_number(self, value):
+        if value:
+            validate_phone_number(value, max_digits=20)
+        return value
 
 
 class AdminProfileSerializer(serializers.ModelSerializer):
@@ -226,12 +325,128 @@ class AdminProfileSerializer(serializers.ModelSerializer):
             'role',
             'address',
             'district',
+            'farm_name',
+            'products_produced',
+            'product_categories',
+            'farmer_description',
+            'farmer_image',
             'company_name',
             'business_type',
             'company_address',
             'contact_number',
+            'products_interested',
+            'business_description',
+            'business_image',
             'created_at',
         ]
+
+
+class ProfileSetupSerializer(serializers.ModelSerializer):
+    role = serializers.ChoiceField(choices=UserProfile.ROLE_CHOICES)
+    full_name = serializers.CharField(max_length=255)
+    phone = serializers.CharField(max_length=15)
+    address = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    district = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    farm_name = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    products_produced = serializers.CharField(required=False, allow_blank=True)
+    product_categories = serializers.CharField(required=False, allow_blank=True)
+    farmer_description = serializers.CharField(required=False, allow_blank=True)
+    farmer_image = serializers.ImageField(
+        required=False, allow_null=True, validators=PROFILE_IMAGE_VALIDATORS
+    )
+    company_name = serializers.CharField(
+        max_length=255, required=False, allow_blank=True
+    )
+    business_type = serializers.CharField(
+        max_length=100, required=False, allow_blank=True
+    )
+    company_address = serializers.CharField(
+        max_length=255, required=False, allow_blank=True
+    )
+    contact_number = serializers.CharField(
+        max_length=20, required=False, allow_blank=True
+    )
+    products_interested = serializers.CharField(required=False, allow_blank=True)
+    business_description = serializers.CharField(
+        required=False, allow_blank=True
+    )
+    business_image = serializers.ImageField(
+        required=False, allow_null=True, validators=PROFILE_IMAGE_VALIDATORS
+    )
+
+    class Meta:
+        model = UserProfile
+        fields = [
+            'role',
+            'full_name',
+            'phone',
+            'address',
+            'district',
+            'farm_name',
+            'products_produced',
+            'product_categories',
+            'farmer_description',
+            'farmer_image',
+            'company_name',
+            'business_type',
+            'company_address',
+            'contact_number',
+            'products_interested',
+            'business_description',
+            'business_image',
+        ]
+
+    def validate(self, attrs):
+        role = attrs['role']
+        required_fields = (
+            ('address', 'district', 'farm_name')
+            if role == UserProfile.ROLE_FARMER
+            else (
+                'company_name',
+                'business_type',
+                'company_address',
+                'contact_number',
+            )
+        )
+        missing = [
+            field for field in required_fields if not attrs.get(field, '').strip()
+        ]
+        if missing:
+            raise serializers.ValidationError(
+                {field: 'This field is required.' for field in missing}
+            )
+
+        incompatible_fields = (
+            (
+                'company_name',
+                'business_type',
+                'company_address',
+                'contact_number',
+                'business_image',
+            )
+            if role == UserProfile.ROLE_FARMER
+            else ('address', 'district', 'farm_name', 'farmer_image')
+        )
+        supplied = [
+            field
+            for field in incompatible_fields
+            if attrs.get(field) not in (None, '')
+        ]
+        if supplied:
+            raise serializers.ValidationError(
+                {field: 'This field does not apply to the selected profile type.' for field in supplied}
+            )
+
+        return attrs
+
+    def validate_phone(self, value):
+        validate_phone_number(value)
+        return value
+
+    def validate_contact_number(self, value):
+        if value:
+            validate_phone_number(value, max_digits=20)
+        return value
 
 
 class UserLoginSerializer(TokenObtainPairSerializer):

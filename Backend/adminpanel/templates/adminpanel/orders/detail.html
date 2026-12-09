@@ -1,0 +1,65 @@
+{% extends 'adminpanel/base.html' %}
+
+{% block title %}Order #{{ order.pk }}{% endblock %}
+{% block page_title %}Order #{{ order.pk }}{% endblock %}
+
+{% block content %}
+  <div class="breadcrumb">
+    <a href="{% url 'adminpanel_orders' %}">Orders</a>
+    <span>/</span>
+    <span>#{{ order.pk }}</span>
+  </div>
+
+  <section class="profile-hero">
+    <div>
+      <div class="identity-line">
+        <h2>Order #{{ order.pk }}</h2>
+        <span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span>
+      </div>
+      <p class="muted">{{ order.product.name }} &middot; {{ order.quantity }} {{ order.unit }} &middot; {{ order.created_at|date:"M d, Y H:i" }}</p>
+    </div>
+  </section>
+
+  <section class="panel-grid">
+    <div class="panel">
+      <div class="panel-head"><h2>Order details</h2></div>
+      <dl class="detail-list">
+        <div><dt>Product</dt><dd><a href="{% url 'adminpanel_product_detail' order.product.pk %}">{{ order.product.name }}</a></dd></div>
+        <div><dt>Quantity</dt><dd>{{ order.quantity }} {{ order.unit }}</dd></div>
+        <div><dt>Unit price</dt><dd>{{ order.unit_price }}</dd></div>
+        <div><dt>Total price</dt><dd><strong>{{ order.total_price }}</strong></dd></div>
+        <div><dt>Created</dt><dd>{{ order.created_at|date:"M d, Y H:i" }}</dd></div>
+        <div><dt>Updated</dt><dd>{{ order.updated_at|date:"M d, Y H:i" }}</dd></div>
+        <div><dt>Decided</dt><dd>{{ order.decided_at|date:"M d, Y H:i"|default:"Not decided" }}</dd></div>
+      </dl>
+      {% if order.note %}
+        <div class="report-description">
+          <h3>Buyer note</h3>
+          <p>{{ order.note|linebreaksbr }}</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Participants</h2></div>
+      <dl class="detail-list">
+        <div><dt>Business</dt><dd><a href="{% url 'adminpanel_user_detail' order.buyer.pk %}">{{ order.buyer.user.username }}</a></dd></div>
+        <div><dt>Business company</dt><dd>{{ order.buyer.company_name|default:"—" }}</dd></div>
+        <div><dt>Farmer</dt><dd><a href="{% url 'adminpanel_user_detail' order.product.farmer.pk %}">{{ order.product.farmer.user.username }}</a></dd></div>
+        <div><dt>Farmer name</dt><dd>{{ order.product.farmer.full_name|default:"—" }}</dd></div>
+        <div><dt>Delivery location</dt><dd>{{ order.product.location|default:"—" }}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Status timeline</h2></div>
+    <ul class="timeline">
+      <li><span class="timeline-dot"></span><div><strong>Order created</strong><span>{{ order.created_at|date:"M d, Y H:i" }}</span></div></li>
+      <li><span class="timeline-dot"></span><div><strong>Last update</strong><span>{{ order.updated_at|date:"M d, Y H:i" }}</span></div></li>
+      {% if order.decided_at %}
+        <li><span class="timeline-dot"></span><div><strong>Decision recorded</strong><span>{{ order.decided_at|date:"M d, Y H:i" }}</span></div></li>
+      {% endif %}
+    </ul>
+  </section>
+{% endblock %}

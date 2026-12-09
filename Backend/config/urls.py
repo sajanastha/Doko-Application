@@ -6,11 +6,13 @@ from django.views.static import serve
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('admin-dashboard/', include('adminpanel.urls')),
     path('api/', include('api.urls')),
     path('api/users/', include('users.urls')),
     path('api/marketplace/', include('marketplace.urls')),
     path('api/orders/', include('orders.urls')),
     path('api/chat/', include('chat.urls')),
+    path('api/reports/', include('reports.urls')),
 ]
 
 urlpatterns += [

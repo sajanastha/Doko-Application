@@ -1,0 +1,76 @@
+{% extends 'adminpanel/base.html' %}
+
+{% block title %}Report #{{ report.pk }}{% endblock %}
+{% block page_title %}Report #{{ report.pk }}{% endblock %}
+
+{% block content %}
+  <div class="breadcrumb">
+    <a href="{% url 'adminpanel_reports' %}">Profile reports</a>
+    <span>/</span>
+    <span>#{{ report.pk }}</span>
+  </div>
+
+  <section class="report-summary">
+    <div>
+      <span class="badge badge-{{ report.status }}">{{ report.get_status_display }}</span>
+      <span class="badge badge-category">{{ report.get_category_display }}</span>
+    </div>
+    <p class="muted">Submitted {{ report.created_at|date:"M d, Y H:i" }}{% if report.reviewed_at %} &middot; Reviewed {{ report.reviewed_at|date:"M d, Y H:i" }}{% endif %}</p>
+  </section>
+
+  <section class="panel-grid">
+    <div class="panel">
+      <div class="panel-head"><h2>Report details</h2></div>
+      <dl class="detail-list">
+        <div><dt>Reporter</dt><dd><a href="{% url 'adminpanel_user_detail' report.reporter.pk %}">{{ report.reporter.user.username }}</a> <span class="muted">({{ report.reporter.role }})</span></dd></div>
+        <div><dt>Reported profile</dt><dd><a href="{% url 'adminpanel_user_detail' report.reported_user.pk %}">{{ report.reported_user.user.username }}</a> <span class="muted">({{ report.reported_user.role }})</span></dd></div>
+        <div><dt>Category</dt><dd>{{ report.get_category_display }}</dd></div>
+        <div><dt>Reviewed by</dt><dd>{% if report.reviewed_by %}{{ report.reviewed_by.username }}{% else %}Not reviewed{% endif %}</dd></div>
+      </dl>
+      <div class="report-description">
+        <h3>Description</h3>
+        <p>{{ report.description|linebreaksbr }}</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Review</h2></div>
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <label class="field">
+          <span>Status</span>
+          {{ form.status }}
+          {% for error in form.status.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </label>
+        <label class="field">
+          <span>Internal notes</span>
+          {{ form.admin_notes }}
+          {% for error in form.admin_notes.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </label>
+        <button class="btn btn-primary" type="submit">Save review</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Evidence images</h2>
+      <span class="muted">{{ evidence_list|length }} image{{ evidence_list|length|pluralize }}</span>
+    </div>
+    {% if evidence_list %}
+      <ul class="evidence-grid">
+        {% for evidence in evidence_list %}
+          <li>
+            <a href="{% url 'adminpanel_report_evidence' evidence.pk %}" target="_blank" rel="noopener">
+              <img src="{% url 'adminpanel_report_evidence' evidence.pk %}" alt="Evidence for report #{{ report.pk }}" loading="lazy">
+            </a>
+            <span class="muted">{{ evidence.created_at|date:"M d, Y H:i" }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">No evidence images were attached.</p>
+    {% endif %}
+    <p class="muted small">Evidence is stored privately and served only to signed-in staff through this dashboard.</p>
+  </section>
+{% endblock %}

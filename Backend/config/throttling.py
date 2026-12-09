@@ -25,6 +25,22 @@ class LoginRateThrottle(IPRateThrottle):
     scope = 'login'
 
 
+class PasswordResetRequestRateThrottle(IPRateThrottle):
+    scope = 'password_reset_request'
+    rate = '3/hour'
+
+    def get_rate(self):
+        return self.rate
+
+
+class PasswordResetConfirmRateThrottle(IPRateThrottle):
+    scope = 'password_reset_confirm'
+    rate = '10/hour'
+
+    def get_rate(self):
+        return self.rate
+
+
 class TokenRefreshRateThrottle(IPRateThrottle):
     scope = 'token_refresh'
 

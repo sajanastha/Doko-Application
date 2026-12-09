@@ -1,5 +1,3 @@
-from urllib.parse import parse_qs
-
 from channels.db import database_sync_to_async
 from channels.middleware import BaseMiddleware
 from channels.security.websocket import OriginValidator
@@ -12,14 +10,8 @@ from rest_framework_simplejwt.exceptions import (
 )
 
 
-def _first_value(values):
-    if not values:
-        return None
-    return values[0].strip() or None
-
-
 def extract_token(scope):
-    """Read a JWT from the Authorization header or a query parameter."""
+    """Read a JWT from Authorization or Flutter's WebSocket subprotocol."""
 
     for header_name, header_value in scope.get('headers', []):
         if header_name != b'authorization':
@@ -29,11 +21,12 @@ def extract_token(scope):
         if len(parts) == 2 and parts[0].lower() == 'bearer':
             return parts[1].strip() or None
 
-    query = parse_qs(scope.get('query_string', b'').decode('latin1'))
-    return (
-        _first_value(query.get('token'))
-        or _first_value(query.get('access_token'))
-    )
+    for protocol in scope.get('subprotocols', []):
+        prefix = 'doko-auth.'
+        if protocol.startswith(prefix):
+            return protocol[len(prefix):] or None
+
+    return None
 
 
 @database_sync_to_async

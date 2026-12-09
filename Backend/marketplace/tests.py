@@ -982,18 +982,34 @@ class ProductFarmerInfoPrivacyTests(MarketplaceAPITestCase):
         self.assertEqual(farmer_info['address'], '12 Farm Road')
 
     def test_product_list_does_not_expose_contact_details(self):
-        self.client.force_authenticate(self.business)
+        for viewer in [self.business, self.other_farmer]:
+            with self.subTest(viewer=viewer.username):
+                self.client.force_authenticate(viewer)
+                response = self.client.get(LIST_URL)
 
-        response = self.client.get(LIST_URL)
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertTrue(response.data['results'])
+                for item in response.data['results']:
+                    with self.subTest(product=item['id']):
+                        self.assertNotIn('farmer_info', item)
+                        self.assertNotIn('full_name', item)
+                        self.assertNotIn('phone', item)
+                        self.assertNotIn('address', item)
+                        self.assertNotIn('+12025550111', str(item))
+                        self.assertNotIn('12 Farm Road', str(item))
 
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertTrue(response.data['results'])
-        for item in response.data['results']:
-            with self.subTest(product=item['id']):
-                self.assertNotIn('farmer_info', item)
-                self.assertNotIn('full_name', item)
-                self.assertNotIn('phone', item)
-                self.assertNotIn('address', item)
+    def test_unauthenticated_users_cannot_access_private_farmer_details(self):
+        for url in [LIST_URL, detail_url(self.product)]:
+            with self.subTest(url=url):
+                self.client.force_authenticate(user=None)
+                response = self.client.get(url)
+
+                self.assertEqual(
+                    response.status_code,
+                    status.HTTP_401_UNAUTHORIZED,
+                )
+                self.assertNotIn('+12025550111', str(response.data))
+                self.assertNotIn('12 Farm Road', str(response.data))
 
     def test_inactive_product_does_not_leak_contact_details(self):
         inactive = create_product(self.farmer, name='Hidden Maize', is_active=False)

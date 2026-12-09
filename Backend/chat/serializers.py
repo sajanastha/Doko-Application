@@ -14,16 +14,25 @@ class ChatParticipantSerializer(serializers.ModelSerializer):
 
     username = serializers.CharField(source='user.username', read_only=True)
     display_name = serializers.SerializerMethodField()
+    profile_image = serializers.SerializerMethodField()
 
     class Meta:
         model = UserProfile
-        fields = ['id', 'username', 'role', 'display_name']
+        fields = ['id', 'username', 'role', 'display_name', 'profile_image']
         read_only_fields = fields
 
     def get_display_name(self, obj):
         if obj.role == UserProfile.ROLE_BUSINESS:
             return obj.company_name or obj.full_name or obj.user.username
         return obj.full_name or obj.user.username
+
+    def get_profile_image(self, obj):
+        image = obj.farmer_image if obj.role == UserProfile.ROLE_FARMER else obj.business_image
+        if not image:
+            return None
+        request = self.context.get('request')
+        url = image.url
+        return request.build_absolute_uri(url) if request else url
 
 
 class ChatMessageSerializer(serializers.ModelSerializer):
@@ -109,7 +118,10 @@ class ChatConversationSerializer(serializers.ModelSerializer):
         else:
             return None
 
-        return ChatParticipantSerializer(other).data
+        return ChatParticipantSerializer(
+            other,
+            context=self.context,
+        ).data
 
     def get_product_name(self, obj):
         return obj.product.name if obj.product_id else None

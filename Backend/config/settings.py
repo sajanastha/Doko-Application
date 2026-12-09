@@ -59,7 +59,7 @@ DEBUG = os.environ.get(
 
 ALLOWED_HOSTS = _env_list(
     "DJANGO_ALLOWED_HOSTS",
-    "127.0.0.1,localhost",
+    "127.0.0.1,localhost,10.0.2.2",
 )
 
 CSRF_TRUSTED_ORIGINS = _env_list(
@@ -92,6 +92,8 @@ INSTALLED_APPS = [
     'marketplace',
     'orders',
     'chat',
+    'reports',
+    'adminpanel',
 ]
 
 
@@ -191,6 +193,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Report evidence is stored outside MEDIA_ROOT and served only by the staff view.
+PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'
 
 STORAGES = {
     "default": {
@@ -297,6 +302,7 @@ REST_FRAMEWORK = {
         'chat_conversation_create': '30/hour',
         'chat_message': '120/min',
         'chat_read': '120/min',
+        'report_create': '10/hour',
     },
 }
 
@@ -316,10 +322,20 @@ SIMPLE_JWT = {
 
 CORS_ALLOWED_ORIGINS = _env_list(
     "DJANGO_CORS_ALLOWED_ORIGINS",
-    "http://localhost:52069",
+    (
+        "http://localhost:52069,http://127.0.0.1:52069"
+        if not IS_PRODUCTION
+        else ""
+    ),
 )
 
 CORS_ALLOW_ALL_ORIGINS = False
+
+if not IS_PRODUCTION:
+    CORS_ALLOWED_ORIGIN_REGEXES = _env_list(
+        "DJANGO_CORS_ALLOWED_ORIGIN_REGEXES",
+        r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
+    )
 
 
 # Channels / WebSocket configuration

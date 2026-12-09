@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     ConversationDetailView,
     ConversationListCreateView,
+    OtherParticipantProfileView,
     ConversationReadView,
     MessageListCreateView,
 )
@@ -12,6 +13,11 @@ urlpatterns = [
         'conversations/',
         ConversationListCreateView.as_view(),
         name='chat-conversation-list-create',
+    ),
+    path(
+        'conversations/<int:pk>/other-profile/',
+        OtherParticipantProfileView.as_view(),
+        name='chat-other-participant-profile',
     ),
     path(
         'conversations/<int:pk>/',
