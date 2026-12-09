@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'core/constants/app_colors.dart';
@@ -67,6 +68,11 @@ class _DokoAppState extends State<DokoApp> {
         navigatorKey: _navigatorKey,
         title: AppStrings.appName,
         supportedLocales: const [Locale('en'), Locale('ne')],
+        localizationsDelegates: [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
 

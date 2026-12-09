@@ -4,8 +4,11 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/animated_bottom_nav.dart';
+import '../../../core/widgets/dashboard_profile_card.dart';
+import '../../../core/widgets/profile_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_badge.dart';
+import '../../../core/localization/dashboard_profile_localizations.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../chat/controllers/conversations_controller.dart';
 import '../../chat/screens/messages_screen.dart';
@@ -75,6 +78,7 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<OrdersController>().loadMyOrders();
+      context.read<AuthController>().refreshProfile();
     });
   }
 
@@ -82,6 +86,7 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
     setState(() => _currentIndex = index);
     // Refresh data whenever the user opens that tab.
     if (index == 2) context.read<OrdersController>().loadMyOrders();
+    if (index == 4) context.read<AuthController>().refreshProfile();
     if (index == 3) {
       final profileId = context.read<AuthController>().profileId;
       context.read<ConversationsController>().load(currentProfileId: profileId);
@@ -110,12 +115,20 @@ class _MarketplaceHomeContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final products = context.watch<ProductsController>();
-    final name = context.watch<AuthController>().displayName;
+    final auth = context.watch<AuthController>();
+    final name = auth.displayName;
+    final profile = auth.profile ?? const <String, dynamic>{};
+    final profileStrings = DashboardProfileLocalizations.of(context);
     final farms = FarmModel.fromProducts(products.products);
 
     return SafeArea(
       child: RefreshableList(
-        onRefresh: () => products.loadProducts(keepFilters: true),
+        onRefresh: () async {
+          await Future.wait([
+            products.loadProducts(keepFilters: true),
+            auth.refreshProfile(),
+          ]);
+        },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: Column(
@@ -123,6 +136,55 @@ class _MarketplaceHomeContent extends StatelessWidget {
             children: [
               _buildHeader(name),
               const SizedBox(height: 16),
+              DashboardProfileCard(
+                profile: profile,
+                fallbackName: name,
+                isFarmer: false,
+                onViewProfile: () => onNavigateTab(4),
+                onEditProfile: () => showEditProfileSheet(
+                  context,
+                  title: profileStrings.t('editBusinessProfile'),
+                  fields: [
+                    ProfileField(
+                      'company_name',
+                      profileStrings.t('companyName'),
+                    ),
+                    ProfileField(
+                      'business_type',
+                      profileStrings.t('businessType'),
+                    ),
+                    ProfileField(
+                      'company_address',
+                      profileStrings.t('companyAddress'),
+                    ),
+                    ProfileField('full_name', profileStrings.t('fullName')),
+                    ProfileField(
+                      'email',
+                      profileStrings.t('email'),
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                    ProfileField(
+                      'phone',
+                      profileStrings.t('phone'),
+                      keyboardType: TextInputType.phone,
+                    ),
+                    ProfileField(
+                      'contact_number',
+                      profileStrings.t('contactNumber'),
+                      keyboardType: TextInputType.phone,
+                    ),
+                    ProfileField(
+                      'products_interested',
+                      profileStrings.t('productsInterested'),
+                    ),
+                    ProfileField(
+                      'business_description',
+                      profileStrings.t('businessDescription'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
               _buildSearchBar(context),
               const SizedBox(height: 20),
               _buildSummary(products, farms.length),

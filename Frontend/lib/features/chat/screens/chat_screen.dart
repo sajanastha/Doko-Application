@@ -10,6 +10,7 @@ import '../controllers/chat_controller.dart';
 import '../models/chat_message_model.dart';
 import '../models/conversation_model.dart';
 import 'report_user_screen.dart';
+import 'chat_participant_profile_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   final ConversationModel conversation;
@@ -90,8 +91,11 @@ class _ChatScreenState extends State<ChatScreen> {
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0.5,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          tooltip: ReportLocalizations.of(context).t('back'),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          icon: const Icon(Icons.arrow_back_rounded, size: 24),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
@@ -102,10 +106,25 @@ class _ChatScreenState extends State<ChatScreen> {
         actions: [
           PopupMenuButton<String>(
             tooltip: ReportLocalizations.of(context).t('chatOptions'),
+            icon: const Icon(Icons.more_vert_rounded, size: 25),
+            color: Theme.of(context).colorScheme.surface,
+            iconColor: Theme.of(context).colorScheme.onSurface,
+            padding: const EdgeInsets.all(8),
             onSelected: (value) {
+              if (value == 'profile') _openParticipantProfile();
               if (value == 'report') _openReportForm();
             },
             itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'profile',
+                child: Row(
+                  children: [
+                    const Icon(Icons.person_outline_rounded),
+                    const SizedBox(width: 10),
+                    Text(ReportLocalizations.of(context).t('viewProfile')),
+                  ],
+                ),
+              ),
               PopupMenuItem(
                 value: 'report',
                 child: Row(
@@ -141,9 +160,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (participantId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            ReportLocalizations.of(context).t('reportUnavailable'),
-          ),
+          content: Text(ReportLocalizations.of(context).t('reportUnavailable')),
         ),
       );
       return;
@@ -154,6 +171,16 @@ class _ChatScreenState extends State<ChatScreen> {
         builder: (_) => ReportUserScreen(
           reportedUserId: participantId,
           reportedUserName: widget.conversation.otherParticipantName,
+        ),
+      ),
+    );
+  }
+
+  void _openParticipantProfile() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ChatParticipantProfileScreen(
+          conversationId: widget.conversation.id,
         ),
       ),
     );
@@ -178,20 +205,37 @@ class _ChatScreenState extends State<ChatScreen> {
 
     return Row(
       children: [
-        Container(
-          width: 38,
-          height: 38,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceMuted,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            initials,
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.primaryDark,
-              fontWeight: FontWeight.w700,
-            ),
+        CircleAvatar(
+          radius: 19,
+          backgroundColor: AppColors.surfaceMuted,
+          child: ClipOval(
+            child:
+                widget.conversation.otherParticipantImage == null ||
+                    widget.conversation.otherParticipantImage!.isEmpty
+                ? Center(
+                    child: Text(
+                      initials,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.primaryDark,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  )
+                : Image.network(
+                    widget.conversation.otherParticipantImage!,
+                    width: 38,
+                    height: 38,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Center(
+                      child: Text(
+                        initials,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.primaryDark,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
           ),
         ),
         const SizedBox(width: 10),

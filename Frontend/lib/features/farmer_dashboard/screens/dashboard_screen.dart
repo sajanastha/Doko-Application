@@ -4,8 +4,11 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/animated_bottom_nav.dart';
+import '../../../core/widgets/dashboard_profile_card.dart';
+import '../../../core/widgets/profile_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_badge.dart';
+import '../../../core/localization/dashboard_profile_localizations.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../chat/controllers/conversations_controller.dart';
 import '../../chat/screens/messages_screen.dart';
@@ -178,7 +181,10 @@ class _FarmerHomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = context.watch<AuthController>().displayName;
+    final auth = context.watch<AuthController>();
+    final name = auth.displayName;
+    final profile = auth.profile ?? const <String, dynamic>{};
+    final profileStrings = DashboardProfileLocalizations.of(context);
     final orders = context.watch<OrdersController>();
     final products = context.watch<ProductsController>();
 
@@ -192,7 +198,11 @@ class _FarmerHomeContent extends StatelessWidget {
     return SafeArea(
       child: RefreshableList(
         onRefresh: () async {
-          await Future.wait([products.loadMyProducts(), orders.loadIncoming()]);
+          await Future.wait([
+            auth.refreshProfile(),
+            products.loadMyProducts(),
+            orders.loadIncoming(),
+          ]);
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -201,6 +211,45 @@ class _FarmerHomeContent extends StatelessWidget {
             children: [
               _buildHeader(name),
               const SizedBox(height: 16),
+              DashboardProfileCard(
+                profile: profile,
+                fallbackName: name,
+                isFarmer: true,
+                onViewProfile: () => onNavigateTab(4),
+                onEditProfile: () => showEditProfileSheet(
+                  context,
+                  title: profileStrings.t('editFarmerProfile'),
+                  fields: [
+                    ProfileField('full_name', profileStrings.t('fullName')),
+                    ProfileField(
+                      'email',
+                      profileStrings.t('email'),
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                    ProfileField(
+                      'phone',
+                      profileStrings.t('phone'),
+                      keyboardType: TextInputType.phone,
+                    ),
+                    ProfileField('address', profileStrings.t('address')),
+                    ProfileField('district', profileStrings.t('district')),
+                    ProfileField('farm_name', profileStrings.t('farmName')),
+                    ProfileField(
+                      'products_produced',
+                      profileStrings.t('productsProduced'),
+                    ),
+                    ProfileField(
+                      'product_categories',
+                      profileStrings.t('productCategories'),
+                    ),
+                    ProfileField(
+                      'farmer_description',
+                      profileStrings.t('farmerDescription'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
               _buildOrdersAlertBanner(pending),
               const SizedBox(height: 20),
               _buildSectionTitle('Overview'),

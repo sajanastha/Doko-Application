@@ -1,22 +1,41 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'token_storage.dart';
 
 /// Where the Django backend lives.
 ///
-/// Default works with an Android emulator or a USB phone when you run
-///   adb reverse tcp:8000 tcp:8000
-/// once (no backend change needed). Override at run time with e.g.
+/// Chrome uses loopback; the Android emulator uses its host alias 10.0.2.2.
+/// Override at run time with e.g.
 ///   flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8000/api
 class ApiConfig {
   ApiConfig._();
-  static const String baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://127.0.0.1:8000/api',
+  static const String _baseUrlOverride = String.fromEnvironment('API_BASE_URL');
+
+  static String get baseUrl {
+    if (_baseUrlOverride.isNotEmpty) return _baseUrlOverride;
+    if (kIsWeb) return 'http://127.0.0.1:8000/api';
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:8000/api';
+    }
+    return 'http://127.0.0.1:8000/api';
+  }
+}
+
+Uri _apiUri(String path) {
+  final configured = Uri.parse(ApiConfig.baseUrl);
+  final basePath = configured.path.endsWith('/')
+      ? configured.path
+      : '${configured.path}/';
+  final base = configured.replace(
+    path: basePath,
+    query: null,
+    fragment: null,
   );
+  return base.resolve(path.startsWith('/') ? path.substring(1) : path);
 }
 
 /// Any failed request. [message] is already written for the user.
@@ -148,6 +167,8 @@ class ApiService {
       '/users/login/',
       body: body,
       auth: false,
+      debugLoginResponse: true,
+      diagnosticSecrets: [identifier, password],
     );
     final map = Map<String, dynamic>.from(data as Map);
     _access = map['access'] as String?;
@@ -158,6 +179,27 @@ class ApiService {
       await _tokenStorage.write(access: access, refresh: refresh);
     }
     return Map<String, dynamic>.from(map['user'] as Map);
+  }
+
+  Future<void> requestPasswordReset(String email) async {
+    await _request(
+      'POST',
+      '/users/password-reset/',
+      body: {'email': email.trim().toLowerCase()},
+      auth: false,
+    );
+  }
+
+  Future<void> confirmPasswordReset({
+    required String token,
+    required String newPassword,
+  }) async {
+    await _request(
+      'POST',
+      '/users/password-reset/confirm/',
+      body: {'token': token.trim(), 'new_password': newPassword},
+      auth: false,
+    );
   }
 
   Future<void> logout() async {
@@ -352,6 +394,16 @@ class ApiService {
     return Map<String, dynamic>.from(data as Map);
   }
 
+  Future<Map<String, dynamic>> getOtherParticipantProfile(
+    String conversationId,
+  ) async {
+    final data = await _request(
+      'GET',
+      '/chat/conversations/$conversationId/other-profile/',
+    );
+    return Map<String, dynamic>.from(data as Map);
+  }
+
   /// Creates (or returns) the one conversation for this farmer/business pair,
   /// optionally scoped to a product or an order. [participantId] is the other
   /// user's profile id.
@@ -453,6 +505,8 @@ class ApiService {
     Map<String, String>? query,
     bool auth = true,
     bool retryOn401 = true,
+    bool debugLoginResponse = false,
+    List<String> diagnosticSecrets = const [],
   }) async {
     var response = await _send(
       method,
@@ -474,7 +528,13 @@ class ApiService {
       }
     }
 
-    return _handleResponse(response, auth: auth, retryOn401: retryOn401);
+    return _handleResponse(
+      response,
+      auth: auth,
+      retryOn401: retryOn401,
+      debugLoginResponse: debugLoginResponse,
+      diagnosticSecrets: diagnosticSecrets,
+    );
   }
 
   Future<dynamic> _multipartRequest(
@@ -519,7 +579,7 @@ class ApiService {
     required Map<String, String> fields,
     required List<({String filename, List<int> bytes})> files,
   }) async {
-    final uri = Uri.parse('${ApiConfig.baseUrl}$path');
+    final uri = _apiUri(path);
     final request = http.MultipartRequest(method, uri)
       ..headers['Accept'] = 'application/json'
       ..fields.addAll(fields);
@@ -555,6 +615,8 @@ class ApiService {
     http.Response response, {
     required bool auth,
     required bool retryOn401,
+    bool debugLoginResponse = false,
+    List<String> diagnosticSecrets = const [],
   }) {
     if (response.statusCode == 401 && auth && retryOn401) {
       clearSession();
@@ -570,7 +632,130 @@ class ApiService {
       return jsonDecode(utf8.decode(response.bodyBytes));
     }
 
+    if (debugLoginResponse && kDebugMode) {
+      _logSafeLoginError(response, diagnosticSecrets);
+    }
+
     throw ApiException(_errorMessage(response), response.statusCode);
+  }
+
+  void _logSafeLoginError(
+    http.Response response,
+    List<String> diagnosticSecrets,
+  ) {
+    final contentType = response.headers['content-type'] ?? '(missing)';
+    final body = _safeDiagnosticBody(response, contentType, diagnosticSecrets);
+    debugPrint(
+      '[Login diagnostic] HTTP ${response.statusCode}; '
+      'Content-Type: $contentType; Body: $body',
+    );
+  }
+
+  String _safeDiagnosticBody(
+    http.Response response,
+    String contentType,
+    List<String> diagnosticSecrets,
+  ) {
+    final raw = utf8.decode(response.bodyBytes, allowMalformed: true);
+    if (raw.isEmpty) return '<empty body>';
+
+    if (contentType.toLowerCase().contains('json')) {
+      try {
+        final decoded = jsonDecode(raw);
+        return jsonEncode(_sanitizeDiagnosticValue(decoded, diagnosticSecrets));
+      } catch (_) {
+        // Fall through to a redacted text representation for invalid JSON.
+      }
+    }
+
+    if (contentType.toLowerCase().contains('html')) {
+      final title = RegExp(
+        r'<title[^>]*>(.*?)</title>',
+        caseSensitive: false,
+        dotAll: true,
+      ).firstMatch(raw)?.group(1);
+      final heading = RegExp(
+        r'<h1[^>]*>(.*?)</h1>',
+        caseSensitive: false,
+        dotAll: true,
+      ).firstMatch(raw)?.group(1);
+      final summary = [title, heading]
+          .whereType<String>()
+          .map((value) => _sanitizeDiagnosticText(value, diagnosticSecrets))
+          .where((value) => value.isNotEmpty)
+          .join(' | ');
+      return summary.isEmpty
+          ? '<HTML body omitted; ${response.bodyBytes.length} bytes>'
+          : '$summary <remaining HTML omitted; ${response.bodyBytes.length} bytes>';
+    }
+
+    return _sanitizeDiagnosticText(raw, diagnosticSecrets);
+  }
+
+  dynamic _sanitizeDiagnosticValue(
+    dynamic value,
+    List<String> diagnosticSecrets, [
+    String? key,
+  ]) {
+    if (key != null &&
+        RegExp(
+          r'(password|token|secret|authorization|credential)',
+          caseSensitive: false,
+        ).hasMatch(key)) {
+      return '[REDACTED]';
+    }
+    if (value is Map) {
+      return {
+        for (final entry in value.entries)
+          entry.key.toString(): _sanitizeDiagnosticValue(
+            entry.value,
+            diagnosticSecrets,
+            entry.key.toString(),
+          ),
+      };
+    }
+    if (value is List) {
+      return value
+          .map((item) => _sanitizeDiagnosticValue(item, diagnosticSecrets))
+          .toList();
+    }
+    if (value is String) {
+      return _sanitizeDiagnosticText(value, diagnosticSecrets);
+    }
+    return value;
+  }
+
+  String _sanitizeDiagnosticText(String value, List<String> diagnosticSecrets) {
+    var safe = value;
+    for (final secret in diagnosticSecrets) {
+      if (secret.isNotEmpty) safe = safe.replaceAll(secret, '[REDACTED]');
+    }
+    safe = safe.replaceAll(RegExp(r'<[^>]*>'), ' ');
+    safe = safe.replaceAll(
+      RegExp(
+        r'\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b',
+        caseSensitive: false,
+      ),
+      '[REDACTED_EMAIL]',
+    );
+    safe = safe.replaceAll(
+      RegExp(r'\b(?:[A-Z0-9_-]+\.){2}[A-Z0-9_-]+\b', caseSensitive: false),
+      '[REDACTED_TOKEN]',
+    );
+    safe = safe.replaceAll(
+      RegExp(r'\+?[0-9][0-9 ().-]{7,}[0-9]'),
+      '[REDACTED_PHONE]',
+    );
+    safe = safe.replaceAllMapped(
+      RegExp(
+        r'(password|access[_-]?token|refresh[_-]?token|secret|authorization)\s*[:=]\s*[^\s,;"<>]+',
+        caseSensitive: false,
+      ),
+      (match) => '${match[1]}=[REDACTED]',
+    );
+    safe = safe.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (safe.length > 1000) safe = '${safe.substring(0, 1000)}…';
+    return safe;
   }
 
   Future<http.Response> _send(
@@ -580,8 +765,8 @@ class ApiService {
     Map<String, String>? query,
     required bool auth,
   }) async {
-    final uri = Uri.parse(
-      '${ApiConfig.baseUrl}$path',
+    final uri = _apiUri(
+      path,
     ).replace(queryParameters: (query == null || query.isEmpty) ? null : query);
     final headers = <String, String>{
       'Accept': 'application/json',
@@ -627,7 +812,7 @@ class ApiService {
     required String imageFieldName,
     required bool auth,
   }) async {
-    final uri = Uri.parse('${ApiConfig.baseUrl}$path');
+    final uri = _apiUri(path);
     final request = http.MultipartRequest(method, uri)
       ..headers['Accept'] = 'application/json'
       ..fields.addAll(fields)

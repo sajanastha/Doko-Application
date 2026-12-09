@@ -32,9 +32,9 @@ class ChatSocketEvent {
 
 /// Authenticated WebSocket connection for one conversation.
 ///
-/// The backend accepts the JWT as `?token=<access>` for native clients, which
-/// is exactly what this client sends. Reconnects use exponential backoff and
-/// stop permanently on 4401/4403/4404 (auth, permission, missing chat).
+/// The JWT is sent as a WebSocket subprotocol, never in the URL. Reconnects
+/// use exponential backoff and stop permanently on 4401/4403/4404 (auth,
+/// permission, missing chat).
 class ChatSocket {
   ChatSocket({required this.conversationId, required this.token});
 
@@ -67,12 +67,14 @@ class ChatSocket {
     _reconnectTimer?.cancel();
 
     final base = ApiService.instance.webSocketBaseUrl;
-    final uri = Uri.parse('$base/ws/chat/conversations/$conversationId/')
-        .replace(queryParameters: {'token': token});
+    final uri = Uri.parse('$base/ws/chat/conversations/$conversationId/');
 
     WebSocketChannel channel;
     try {
-      channel = WebSocketChannel.connect(uri);
+      channel = WebSocketChannel.connect(
+        uri,
+        protocols: ['doko-auth.$token'],
+      );
     } catch (error) {
       _emit(
         ChatSocketEvent(

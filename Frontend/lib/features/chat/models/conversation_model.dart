@@ -6,6 +6,7 @@ class ConversationModel {
   final int? otherParticipantId;
   final String otherParticipantName;
   final String otherParticipantRole;
+  final String? otherParticipantImage;
   final String productName;
   final String? orderId;
   final DateTime? updatedAt;
@@ -18,6 +19,7 @@ class ConversationModel {
     required this.otherParticipantId,
     required this.otherParticipantName,
     required this.otherParticipantRole,
+    required this.otherParticipantImage,
     required this.productName,
     required this.orderId,
     required this.updatedAt,
@@ -53,6 +55,7 @@ class ConversationModel {
           ? displayName
           : (fallbackName.isNotEmpty ? fallbackName : 'Chat'),
       otherParticipantRole: (other['role'] as String?) ?? '',
+      otherParticipantImage: other['profile_image'] as String?,
       productName: (json['product_name'] as String?) ?? '',
       orderId: json['order'] == null ? null : '${json['order']}',
       updatedAt: _asDate(json['updated_at']),

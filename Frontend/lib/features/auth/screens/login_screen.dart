@@ -10,6 +10,8 @@ import '../../farmer_dashboard/screens/dashboard_screen.dart';
 import '../../marketplace/screens/marketplace_home_screen.dart';
 import '../controllers/auth_controller.dart';
 import 'role_selection_screen.dart';
+import 'forgot_password_screen.dart';
+import 'password_reset_localizations.dart';
 
 /// Login screen with a full-bleed photo banner at the top, matching the
 /// reference layout — but using a "Don't have an account? Register"
@@ -159,12 +161,31 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ],
                         ),
-                        GestureDetector(
-                          onTap: () {
-                            // TODO: navigate to forgot-password flow
-                          },
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.primaryDark,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            minimumSize: const Size(0, 48),
+                            tapTargetSize: MaterialTapTargetSize.padded,
+                          ),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => ForgotPasswordScreen(
+                                onResetComplete: () {
+                                  Navigator.of(context).pushAndRemoveUntil(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => const LoginScreen(),
+                                    ),
+                                    (route) => false,
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
                           child: Text(
-                            AppStrings.forgotPassword,
+                            PasswordResetLocalizations.of(context)
+                                .t('forgotTitle'),
                             style: AppTextStyles.bodySmall.copyWith(
                               color: AppColors.primaryDark,
                               fontWeight: FontWeight.w600,
