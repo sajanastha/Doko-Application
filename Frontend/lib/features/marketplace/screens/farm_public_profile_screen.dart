@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/asset_photo.dart';
@@ -22,7 +23,8 @@ class FarmPublicProfileScreen extends StatefulWidget {
   const FarmPublicProfileScreen({super.key, required this.farm});
 
   @override
-  State<FarmPublicProfileScreen> createState() => _FarmPublicProfileScreenState();
+  State<FarmPublicProfileScreen> createState() =>
+      _FarmPublicProfileScreenState();
 }
 
 class _FarmPublicProfileScreenState extends State<FarmPublicProfileScreen> {
@@ -35,7 +37,9 @@ class _FarmPublicProfileScreenState extends State<FarmPublicProfileScreen> {
   }
 
   List<ProduceModel> _farmProducts(ProductsController controller) {
-    return controller.products.where((p) => p.farmerId == widget.farm.id).toList();
+    return controller.products
+        .where((p) => p.farmerId == widget.farm.id)
+        .toList();
   }
 
   Future<void> _loadInfo() async {
@@ -53,9 +57,13 @@ class _FarmPublicProfileScreenState extends State<FarmPublicProfileScreen> {
   Widget build(BuildContext context) {
     final products = _farmProducts(context.watch<ProductsController>());
 
-    final ownerName = _text('full_name').isNotEmpty ? _text('full_name') : widget.farm.name;
+    final ownerName = _text('full_name').isNotEmpty
+        ? _text('full_name')
+        : widget.farm.name;
     final phone = _text('phone');
-    final address = _text('address').isNotEmpty ? _text('address') : widget.farm.location;
+    final address = _text('address').isNotEmpty
+        ? _text('address')
+        : widget.farm.location;
     final district = _text('district');
     final place = [address, district].where((s) => s.isNotEmpty).join(', ');
 
@@ -69,7 +77,12 @@ class _FarmPublicProfileScreenState extends State<FarmPublicProfileScreen> {
           children: [
             _PublicHeader(place: place.isEmpty ? widget.farm.location : place),
             Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 28 + MediaQuery.of(context).padding.bottom),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                16,
+                20,
+                28 + MediaQuery.of(context).padding.bottom,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -114,7 +127,10 @@ class _FarmPublicProfileScreenState extends State<FarmPublicProfileScreen> {
                     ),
                     child: Column(
                       children: [
-                        _DetailRow(label: 'Owner', value: dash(_text('full_name'))),
+                        _DetailRow(
+                          label: 'Owner',
+                          value: dash(_text('full_name')),
+                        ),
                         const _RowDivider(),
                         _DetailRow(label: 'Phone', value: dash(phone)),
                         const _RowDivider(),
@@ -129,14 +145,19 @@ class _FarmPublicProfileScreenState extends State<FarmPublicProfileScreen> {
                   Text('Produce from this farm', style: AppTextStyles.h3),
                   const SizedBox(height: 10),
                   if (products.isEmpty)
-                    Text('No active listings right now.', style: AppTextStyles.bodyMedium)
+                    Text(
+                      'No active listings right now.',
+                      style: AppTextStyles.bodyMedium,
+                    )
                   else
                     for (final p in products) ...[
                       _ProduceTile(
                         produce: p,
                         onTap: () => Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => ProduceDetailScreen(produce: p)),
+                          MaterialPageRoute(
+                            builder: (_) => ProduceDetailScreen(produce: p),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -182,7 +203,11 @@ class _PublicHeader extends StatelessWidget {
                   ),
                 ),
                 alignment: Alignment.center,
-                child: Icon(Icons.landscape_outlined, size: 72, color: Colors.white.withValues(alpha: 0.35)),
+                child: Icon(
+                  Icons.landscape_outlined,
+                  size: 72,
+                  color: Colors.white.withValues(alpha: 0.35),
+                ),
               ),
             ),
             const DecoratedBox(
@@ -190,7 +215,11 @@ class _PublicHeader extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x66000000), Color(0x00000000), Color(0xB3000000)],
+                  colors: [
+                    Color(0x66000000),
+                    Color(0x00000000),
+                    Color(0xB3000000),
+                  ],
                   stops: [0.0, 0.45, 1.0],
                 ),
               ),
@@ -220,16 +249,29 @@ class _PublicHeader extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 3),
                   boxShadow: const [
-                    BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 3)),
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                    ),
                   ],
                 ),
                 child: ClipOval(
                   child: AssetPhoto(
-                    names: const ['profile', 'profile_pic', 'profile_photo', 'avatar'],
+                    names: const [
+                      'profile',
+                      'profile_pic',
+                      'profile_photo',
+                      'avatar',
+                    ],
                     fallback: Container(
                       color: AppColors.surfaceMuted,
                       alignment: Alignment.center,
-                      child: const Icon(Icons.person, size: 42, color: AppColors.primaryDark),
+                      child: const Icon(
+                        Icons.person,
+                        size: 42,
+                        color: AppColors.primaryDark,
+                      ),
                     ),
                   ),
                 ),
@@ -242,7 +284,11 @@ class _PublicHeader extends StatelessWidget {
               bottom: 20,
               child: Row(
                 children: [
-                  const Icon(Icons.place_outlined, size: 18, color: Colors.white),
+                  const Icon(
+                    Icons.place_outlined,
+                    size: 18,
+                    color: Colors.white,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -274,7 +320,11 @@ class _FactTile extends StatelessWidget {
   final String label;
   final String value;
 
-  const _FactTile({required this.icon, required this.label, required this.value});
+  const _FactTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -295,7 +345,9 @@ class _FactTile extends StatelessWidget {
             value,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700),
+            style: AppTextStyles.bodyLarge.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
@@ -320,14 +372,18 @@ class _DetailRow extends StatelessWidget {
             width: 96,
             child: Text(
               label,
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
           Expanded(
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -374,7 +430,9 @@ class _ProduceTile extends StatelessWidget {
                       produce.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700),
+                      style: AppTextStyles.bodyLarge.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 3),
                     Text(

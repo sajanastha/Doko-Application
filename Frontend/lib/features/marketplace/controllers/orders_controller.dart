@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/services/api_service.dart';
 import '../models/order_model.dart';
 
@@ -9,19 +10,23 @@ class OrdersController extends ChangeNotifier {
 
   List<OrderModel> myOrders = []; // business
   bool isLoadingMine = false;
+  bool hasLoadedMine = false;
   String? errorMine;
 
   List<OrderModel> incoming = []; // farmer
   bool isLoadingIncoming = false;
+  bool hasLoadedIncoming = false;
   String? errorIncoming;
 
   Future<void> loadMyOrders() async {
+    if (isLoadingMine) return;
     isLoadingMine = true;
     errorMine = null;
     notifyListeners();
     try {
       final rows = await _api.myOrders();
       myOrders = rows.map(OrderModel.fromJson).toList();
+      hasLoadedMine = true;
     } on ApiException catch (e) {
       errorMine = e.message;
     } catch (_) {
@@ -32,12 +37,14 @@ class OrdersController extends ChangeNotifier {
   }
 
   Future<void> loadIncoming() async {
+    if (isLoadingIncoming) return;
     isLoadingIncoming = true;
     errorIncoming = null;
     notifyListeners();
     try {
       final rows = await _api.incomingOrders();
       incoming = rows.map(OrderModel.fromJson).toList();
+      hasLoadedIncoming = true;
     } on ApiException catch (e) {
       errorIncoming = e.message;
     } catch (_) {
@@ -70,7 +77,11 @@ class OrdersController extends ChangeNotifier {
 
   /// accept / reject (farmer), cancel / complete (business).
   /// Returns null on success, or an error message.
-  Future<String?> act(OrderModel order, String action, {required bool asFarmer}) async {
+  Future<String?> act(
+    OrderModel order,
+    String action, {
+    required bool asFarmer,
+  }) async {
     try {
       await _api.orderAction(order.id, action);
       if (asFarmer) {
@@ -91,6 +102,8 @@ class OrdersController extends ChangeNotifier {
     incoming = [];
     errorMine = null;
     errorIncoming = null;
+    hasLoadedMine = false;
+    hasLoadedIncoming = false;
     notifyListeners();
   }
 }
