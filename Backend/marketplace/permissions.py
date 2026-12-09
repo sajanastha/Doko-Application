@@ -14,7 +14,7 @@ def can_view_farmer_contact_details(user, farmer_profile):
     not be able to browse another farmer's contact details through products.
     """
 
-    if not farmer_profile:
+    if not getattr(user, 'is_authenticated', False) or not farmer_profile:
         return False
 
     viewer_profile = getattr(user, 'profile', None)
