@@ -192,6 +192,11 @@ class BaseProfileSerializer(serializers.ModelSerializer):
     )
     role = serializers.CharField(read_only=True)
     created_at = serializers.DateTimeField(read_only=True)
+    cover_image = serializers.ImageField(
+        required=False,
+        allow_null=True,
+        validators=PROFILE_IMAGE_VALIDATORS,
+    )
 
     class Meta:
         model = UserProfile
@@ -203,6 +208,7 @@ class BaseProfileSerializer(serializers.ModelSerializer):
             'phone',
             'role',
             'created_at',
+            'cover_image',
         ]
 
     def validate_email(self, value):

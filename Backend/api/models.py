@@ -93,6 +93,15 @@ class UserProfile(models.Model):
             validate_profile_image_size,
         ],
     )
+    cover_image = models.ImageField(
+        upload_to='profiles/covers/%Y/%m/',
+        blank=True,
+        null=True,
+        validators=[
+            FileExtensionValidator(['jpg', 'jpeg', 'png']),
+            validate_profile_image_size,
+        ],
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
 

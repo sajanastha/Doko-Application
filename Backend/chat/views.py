@@ -94,6 +94,72 @@ class ConversationDetailView(generics.RetrieveAPIView):
     queryset = conversation_queryset()
 
 
+class OtherParticipantProfileView(generics.RetrieveAPIView):
+    """Return only the profile belonging to the other chat participant."""
+
+    permission_classes = [
+        IsAuthenticated,
+        IsFarmerOrBusiness,
+        IsConversationParticipant,
+    ]
+    throttle_classes = [ChatReadRateThrottle]
+    queryset = conversation_queryset()
+
+    def retrieve(self, request, *args, **kwargs):
+        conversation = self.get_object()
+        viewer = request.user.profile
+        profile = (
+            conversation.business
+            if conversation.farmer_id == viewer.pk
+            else conversation.farmer
+        )
+        image = (
+            profile.farmer_image
+            if profile.role == profile.ROLE_FARMER
+            else profile.business_image
+        )
+        image_url = None
+        if image:
+            image_url = request.build_absolute_uri(image.url)
+
+        details = {
+            'id': profile.pk,
+            'role': profile.role,
+            'display_name': (
+                profile.company_name or profile.full_name or profile.user.username
+                if profile.role == profile.ROLE_BUSINESS
+                else profile.full_name or profile.user.username
+            ),
+            'profile_image': image_url,
+        }
+        if profile.role == profile.ROLE_FARMER:
+            details.update(
+                {
+                    'farm_name': profile.farm_name,
+                    'district': profile.district,
+                    'products_produced': profile.products_produced,
+                    'product_categories': profile.product_categories,
+                    'description': profile.farmer_description,
+                }
+            )
+            if viewer.role == viewer.ROLE_BUSINESS:
+                details.update(
+                    {'phone': profile.phone, 'address': profile.address}
+                )
+        else:
+            details.update(
+                {
+                    'company_name': profile.company_name,
+                    'business_type': profile.business_type,
+                    'company_address': profile.company_address,
+                    'contact_number': profile.contact_number,
+                    'products_interested': profile.products_interested,
+                    'description': profile.business_description,
+                }
+            )
+        return Response(details)
+
+
 class MessageListCreateView(generics.ListCreateAPIView):
     """Paginated message history and REST message sending."""
 
