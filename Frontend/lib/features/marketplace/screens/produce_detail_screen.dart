@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
+import '../../../core/widgets/network_photo.dart';
 import '../../../core/widgets/payment_arrangement_notice.dart';
 import '../../../core/localization/dashboard_profile_localizations.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/services/api_service.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../chat/controllers/conversations_controller.dart';
 import '../../chat/screens/chat_screen.dart';
@@ -357,6 +359,9 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
       info?['address'],
       info?['district'],
     ].whereType<String>().where((s) => s.trim().isNotEmpty).join(', ');
+    final profilePictureUrl = resolveApiUrl(
+      (info?['profile_picture'] as String?) ?? (info?['farmer_image'] as String?),
+    );
 
     return Container(
       width: double.infinity,
@@ -368,13 +373,27 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: AppColors.surfaceMuted,
-            child: Icon(
-              Icons.agriculture_outlined,
-              color: AppColors.primaryDark,
-              size: 20,
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
+            ),
+            child: ClipOval(
+              child: NetworkPhoto(
+                url: profilePictureUrl,
+                fit: BoxFit.cover,
+                fallback: Container(
+                  color: AppColors.surfaceMuted,
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.agriculture_outlined,
+                    color: AppColors.primaryDark,
+                    size: 20,
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 12),

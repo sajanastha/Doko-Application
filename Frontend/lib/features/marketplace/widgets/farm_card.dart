@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/asset_photo.dart';
+import '../../../core/widgets/network_photo.dart';
 import '../../../l10n/app_localizations.dart';
 import '../models/farm_model.dart';
 
@@ -15,8 +15,18 @@ class FarmCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onChat;
   final double? width;
+  final String? profilePictureUrl;
+  final String? coverImageUrl;
 
-  const FarmCard({super.key, required this.farm, this.onTap, this.onChat, this.width});
+  const FarmCard({
+    super.key,
+    required this.farm,
+    this.onTap,
+    this.onChat,
+    this.width,
+    this.profilePictureUrl,
+    this.coverImageUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -33,13 +43,9 @@ class FarmCard extends StatelessWidget {
               child: SizedBox(
                 height: 88,
                 width: double.infinity,
-                child: AssetPhoto(
-                  names: const [
-                    'cover_page',
-                    'cover',
-                    'coverpage',
-                    'cover_photo',
-                  ],
+                child: NetworkPhoto(
+                  url: coverImageUrl,
+                  fit: BoxFit.cover,
                   fallback: Container(
                     color: AppColors.surfaceMuted,
                     alignment: Alignment.center,
@@ -55,6 +61,46 @@ class FarmCard extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
+                if (profilePictureUrl != null && profilePictureUrl!.isNotEmpty)
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                    child: ClipOval(
+                      child: NetworkPhoto(
+                        url: profilePictureUrl,
+                        fit: BoxFit.cover,
+                        fallback: Container(
+                          color: AppColors.surfaceMuted,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.agriculture_outlined,
+                            color: AppColors.primaryLight,
+                            size: 16,
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.surfaceMuted,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.agriculture_outlined,
+                      color: AppColors.primaryLight,
+                      size: 16,
+                    ),
+                  ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

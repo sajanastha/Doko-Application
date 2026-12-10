@@ -9,12 +9,16 @@ class FarmModel {
   final String name;
   final String location;
   final int activeListings;
+  final String? profilePictureUrl;
+  final String? coverImageUrl;
 
   const FarmModel({
     required this.id,
     required this.name,
     required this.location,
     required this.activeListings,
+    this.profilePictureUrl,
+    this.coverImageUrl,
   });
 
   static List<FarmModel> fromProducts(List<ProduceModel> products) {

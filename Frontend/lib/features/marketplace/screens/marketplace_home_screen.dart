@@ -12,6 +12,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../core/localization/dashboard_profile_localizations.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/services/api_service.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../chat/controllers/conversations_controller.dart';
 import '../../chat/screens/chat_screen.dart';
@@ -23,6 +24,7 @@ import '../controllers/orders_controller.dart';
 import '../controllers/products_controller.dart';
 import '../models/farm_model.dart';
 import '../models/order_model.dart';
+import '../models/produce_model.dart';
 import '../widgets/produce_card.dart';
 import '../widgets/farm_card.dart';
 import '../widgets/business_profile_view.dart';
@@ -121,10 +123,59 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
   }
 }
 
-class _MarketplaceHomeContent extends StatelessWidget {
+class _MarketplaceHomeContent extends StatefulWidget {
   final ValueChanged<int> onNavigateTab;
 
   const _MarketplaceHomeContent({required this.onNavigateTab});
+
+  @override
+  State<_MarketplaceHomeContent> createState() => _MarketplaceHomeContentState();
+}
+
+class _MarketplaceHomeContentState extends State<_MarketplaceHomeContent> {
+  // farmerId -> {profilePictureUrl, coverImageUrl} from the backend.
+  final Map<String, ({String? profilePictureUrl, String? coverImageUrl})>
+      _farmerImages = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFarmerImages();
+  }
+
+  Future<void> _loadFarmerImages() async {
+    final products = context.read<ProductsController>();
+    final byFarmer = <String, List<ProduceModel>>{};
+    for (final p in products.products) {
+      byFarmer.putIfAbsent(p.farmerId, () => []).add(p);
+    }
+    if (byFarmer.isEmpty) return;
+
+    try {
+      for (final entry in byFarmer.entries) {
+        final firstProduct = entry.value.first;
+        final info = await products.loadFarmerInfo(firstProduct.id);
+        if (info != null && mounted) {
+          final profilePicture = resolveApiUrl(
+            (info['profile_picture'] as String?) ??
+                (info['farmer_image'] as String?),
+          );
+          final coverImage = resolveApiUrl(info['cover_image'] as String?);
+          if (mounted) {
+            setState(() {
+              _farmerImages[entry.key] = (
+                profilePictureUrl: profilePicture,
+                coverImageUrl: coverImage,
+              );
+            });
+          }
+        }
+      }
+    } catch (_) {
+      // Farmer images are optional; failures are silently ignored so the
+      // dashboard still shows cards with placeholders.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +205,7 @@ class _MarketplaceHomeContent extends StatelessWidget {
                 profile: profile,
                 fallbackName: name,
                 isFarmer: false,
-                onViewProfile: () => onNavigateTab(4),
+                onViewProfile: () => widget.onNavigateTab(4),
                 onEditProfile: () => showEditProfileSheet(
                   context,
                   title: profileStrings.t('editBusinessProfile'),
@@ -214,7 +265,7 @@ class _MarketplaceHomeContent extends StatelessWidget {
               _buildSectionHeader(
                 context,
                 context.l10n.t('farmsNearYou'),
-                onTap: () => onNavigateTab(1),
+                onTap: () => widget.onNavigateTab(1),
               ),
               const SizedBox(height: 12),
               _buildFarmsRow(context, products, farms),
@@ -254,7 +305,7 @@ class _MarketplaceHomeContent extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (_) =>
-                    NotificationScreen(onOpenOrders: () => onNavigateTab(2)),
+                    NotificationScreen(onOpenOrders: () => widget.onNavigateTab(2)),
               ),
             ),
           ),
@@ -472,17 +523,23 @@ class _MarketplaceHomeContent extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: farms.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (context, i) => FarmCard(
-          farm: farms[i],
-          width: 200,
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => FarmPublicProfileScreen(farm: farms[i]),
+        itemBuilder: (context, i) {
+          final farm = farms[i];
+          final images = _farmerImages[farm.id];
+          return FarmCard(
+            farm: farm,
+            width: 200,
+            profilePictureUrl: images?.profilePictureUrl,
+            coverImageUrl: images?.coverImageUrl,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => FarmPublicProfileScreen(farm: farm),
+              ),
             ),
-          ),
-          onChat: () => _openFarmerChat(context, farms[i]),
-        ),
+            onChat: () => _openFarmerChat(context, farm),
+          );
+        },
       ),
     );
   }
