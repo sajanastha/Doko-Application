@@ -25,16 +25,20 @@ class ApiConfig {
   }
 }
 
+String? resolveApiUrl(String? raw) {
+  final value = (raw ?? '').trim();
+  if (value.isEmpty) return null;
+  final parsed = Uri.tryParse(value);
+  if (parsed != null && parsed.hasScheme) return value;
+  return Uri.parse(ApiConfig.baseUrl).resolve(value).toString();
+}
+
 Uri _apiUri(String path) {
   final configured = Uri.parse(ApiConfig.baseUrl);
   final basePath = configured.path.endsWith('/')
       ? configured.path
       : '${configured.path}/';
-  final base = configured.replace(
-    path: basePath,
-    query: null,
-    fragment: null,
-  );
+  final base = configured.replace(path: basePath, query: null, fragment: null);
   return base.resolve(path.startsWith('/') ? path.substring(1) : path);
 }
 
@@ -71,6 +75,11 @@ class ApiService {
 
   bool get hasSession => _access != null;
   String? get accessToken => _access;
+
+  Future<String?> refreshAccessToken() async {
+    if (_refresh == null || !await _tryRefresh()) return null;
+    return _access;
+  }
 
   /// WebSocket host for Django Channels. [ApiConfig.baseUrl] points at
   /// `.../api`, while the chat socket lives at the server root.
@@ -264,6 +273,31 @@ class ApiService {
     return Map<String, dynamic>.from(data as Map);
   }
 
+  Future<Map<String, dynamic>> uploadProfileImage({
+    required String fieldName,
+    required List<int> imageBytes,
+    required String filename,
+  }) async {
+    final data = await _multipartRequest(
+      'PATCH',
+      '/users/profile/',
+      fields: const {},
+      imageBytes: imageBytes,
+      imageFilename: filename,
+      imageFieldName: fieldName,
+    );
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  Future<Map<String, dynamic>> removeProfileImage(String fieldName) async {
+    final data = await _request(
+      'PATCH',
+      '/users/profile/',
+      body: <String, dynamic>{fieldName: null},
+    );
+    return Map<String, dynamic>.from(data as Map);
+  }
+
   // ------------------------------------------------------------ products
 
   /// Active products for browsing (farmers and businesses can both call it).
@@ -368,6 +402,11 @@ class ApiService {
     return _asList(data);
   }
 
+  Future<Map<String, dynamic>> getOrder(String id) async {
+    final data = await _request('GET', '/orders/$id/');
+    return Map<String, dynamic>.from(data as Map);
+  }
+
   /// [action] is one of: accept, reject (farmer) / cancel, complete (business).
   Future<Map<String, dynamic>> orderAction(
     String orderId,
@@ -450,13 +489,43 @@ class ApiService {
     await _request('POST', '/chat/conversations/$conversationId/read/');
   }
 
+  // ------------------------------------------------------- notifications
+
+  Future<List<Map<String, dynamic>>> listNotifications() async {
+    final data = await _request(
+      'GET',
+      '/notifications/',
+      query: {'page_size': '100'},
+    );
+    return _asList(data);
+  }
+
+  Future<int> unreadNotificationCount() async {
+    final data = await _request('GET', '/notifications/unread-count/');
+    final value = data is Map ? data['unread_count'] : null;
+    if (value is int) return value;
+    final parsed = int.tryParse('$value');
+    if (parsed == null) {
+      throw const FormatException('Invalid unread notification count.');
+    }
+    return parsed;
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    await _request('POST', '/notifications/$id/read/');
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    await _request('POST', '/notifications/mark-all-read/');
+  }
+
   /// Sends a profile report and only the evidence explicitly chosen by the
   /// reporter. Chat messages are never included.
   Future<Map<String, dynamic>> createReport({
     required int reportedUserId,
     required String category,
     required String description,
-    List<({String filename, List<int> bytes})> evidence = const [],
+    required List<({String filename, List<int> bytes})> evidence,
   }) async {
     final fields = <String, String>{
       'reported_user': '$reportedUserId',

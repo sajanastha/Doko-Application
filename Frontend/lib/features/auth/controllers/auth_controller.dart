@@ -10,6 +10,7 @@ class AuthController extends ChangeNotifier {
   final ApiService _api = ApiService.instance;
 
   bool isLoading = false;
+  bool isUploadingImage = false;
   bool isRefreshingProfile = false;
   String? errorMessage;
   bool _needsProfileSetup = false;
@@ -265,6 +266,74 @@ class AuthController extends ChangeNotifier {
     return false;
   }
 
+  Future<bool> uploadProfileImage({
+    required String field,
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final apiField = _profileImageField(field);
+    if (apiField == null) {
+      errorMessage =
+          'Choose a farmer or business profile before updating images.';
+      notifyListeners();
+      return false;
+    }
+
+    isUploadingImage = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      profile = await _api.uploadProfileImage(
+        fieldName: apiField,
+        imageBytes: bytes,
+        filename: filename,
+      );
+      return true;
+    } on ApiException catch (e) {
+      errorMessage = e.message;
+    } catch (_) {
+      errorMessage = 'Could not update this image.';
+    } finally {
+      isUploadingImage = false;
+      notifyListeners();
+    }
+    return false;
+  }
+
+  Future<bool> removeProfileImage({required String field}) async {
+    final apiField = _profileImageField(field);
+    if (apiField == null) {
+      errorMessage =
+          'Choose a farmer or business profile before updating images.';
+      notifyListeners();
+      return false;
+    }
+
+    isUploadingImage = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      profile = await _api.removeProfileImage(apiField);
+      return true;
+    } on ApiException catch (e) {
+      errorMessage = e.message;
+    } catch (_) {
+      errorMessage = 'Could not update this image.';
+    } finally {
+      isUploadingImage = false;
+      notifyListeners();
+    }
+    return false;
+  }
+
+  String? _profileImageField(String field) {
+    if (field == 'cover_image') return field;
+    if (field != 'profile_picture') return null;
+    if (isFarmer) return 'farmer_image';
+    if (isBusiness) return 'business_image';
+    return null;
+  }
+
   Future<void> logout() async {
     await _api.logout();
     clearLocalState();
@@ -277,6 +346,7 @@ class AuthController extends ChangeNotifier {
     profile = null;
     _username = null;
     _needsProfileSetup = false;
+    isUploadingImage = false;
     errorMessage = null;
     farmAcres = '110';
     farmStock = '4';

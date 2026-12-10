@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_textfield.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../farmer_dashboard/screens/dashboard_screen.dart';
 import '../../marketplace/screens/marketplace_home_screen.dart';
 import '../controllers/auth_controller.dart';
@@ -42,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final identifier = _usernameController.text.trim();
     if (identifier.isEmpty || _passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.fillAllRequiredFields)),
+        SnackBar(content: Text(context.l10n.t('fillAllRequiredFields'))),
       );
       return;
     }
@@ -57,9 +57,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(auth.errorMessage ?? AppStrings.somethingWentWrong),
-        ),
+        SnackBar(content: Text(context.l10n.errorMessage(auth.errorMessage))),
       );
       return;
     }
@@ -101,10 +99,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(AppStrings.welcomeBack, style: AppTextStyles.h1),
+                    Text(
+                      context.l10n.t('welcomeBack'),
+                      style: AppTextStyles.h1,
+                    ),
                     const SizedBox(height: 6),
                     Text(
-                      AppStrings.welcomeBackSubtitle,
+                      context.l10n.t('welcomeBackSubtitle'),
                       style: AppTextStyles.bodyMedium.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -112,15 +113,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 28),
 
                     CustomTextField(
-                      label: AppStrings.usernameOrEmail,
+                      label: context.l10n.t('usernameOrEmail'),
                       controller: _usernameController,
-                      hintText: 'The email you registered with',
+                      hintText: context.l10n.t('loginEmailHint'),
                       prefixIcon: Icons.person_outline,
                       keyboardType: TextInputType.emailAddress,
                     ),
                     const SizedBox(height: 16),
                     CustomTextField(
-                      label: AppStrings.password,
+                      label: context.l10n.t('password'),
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       prefixIcon: Icons.lock_outline,
@@ -156,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              AppStrings.rememberMe,
+                              context.l10n.t('rememberMe'),
                               style: AppTextStyles.bodySmall,
                             ),
                           ],
@@ -198,18 +199,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     Consumer<AuthController>(
                       builder: (context, auth, _) => CustomButton(
-                        label: AppStrings.login,
+                        label: context.l10n.t('login'),
                         isLoading: auth.isLoading,
                         onPressed: _handleLogin,
                       ),
                     ),
                     const SizedBox(height: 24),
 
-                    _buildDividerWithText('OR'),
+                    _buildDividerWithText(context.l10n.t('or')),
                     const SizedBox(height: 20),
 
                     CustomButton(
-                      label: 'Sign in with Google',
+                      label: context.l10n.t('signInWithGoogle'),
                       isOutlined: true,
                       icon: Icons
                           .g_mobiledata, // swap for a proper Google logo asset
@@ -217,7 +218,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 12),
                     CustomButton(
-                      label: 'Sign in with Apple',
+                      label: context.l10n.t('signInWithApple'),
                       isOutlined: true,
                       icon: Icons.apple,
                       onPressed: () {},
@@ -240,9 +241,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           TextSpan(
                             style: AppTextStyles.bodyMedium,
                             children: [
-                              const TextSpan(text: "Don't have an account? "),
+                              TextSpan(text: context.l10n.t('dontHaveAccount')),
                               TextSpan(
-                                text: 'Register',
+                                text: context.l10n.t('register'),
                                 style: AppTextStyles.bodyMedium.copyWith(
                                   color: AppColors.primaryDark,
                                   fontWeight: FontWeight.w700,
@@ -297,7 +298,7 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppStrings.appName,
+                  context.l10n.t('appName'),
                   style: AppTextStyles.h1.copyWith(
                     color: AppColors.textOnDark,
                     fontSize: 32,
@@ -305,7 +306,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  AppStrings.appTagline,
+                  context.l10n.t('appTagline'),
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.textOnDark.withOpacity(0.9),
                   ),

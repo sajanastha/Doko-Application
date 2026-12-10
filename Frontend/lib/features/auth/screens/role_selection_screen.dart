@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
+import '../../../l10n/app_localizations.dart';
 import '../user_role.dart';
 import 'business_profile_screen.dart';
 import 'farmer_profile_screen.dart';
@@ -54,13 +54,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               const SizedBox(height: 16),
               _buildHeroImage(),
               const SizedBox(height: 24),
-              Text(
-                'Good farm.\nCloser than you think.',
-                style: AppTextStyles.h1,
-              ),
+              Text(context.l10n.t('roleHeadline'), style: AppTextStyles.h1),
               const SizedBox(height: 8),
               Text(
-                'Local farmers. Local businesses. Fair prices. Fresh produce.',
+                context.l10n.t('roleSubtitle'),
                 style: AppTextStyles.bodyMedium.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -68,35 +65,35 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               const SizedBox(height: 28),
               if (widget.completingProfile) ...[
                 Text(
-                  'Choose the profile that best describes your work.',
+                  context.l10n.t('chooseProfileRole'),
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 12),
               ],
-              Text(AppStrings.chooseRole, style: AppTextStyles.h3),
+              Text(context.l10n.t('chooseRole'), style: AppTextStyles.h3),
               const SizedBox(height: 12),
               _RoleOptionCard(
                 icon: Icons.storefront_outlined,
-                title: AppStrings.roleBusiness,
-                subtitle: AppStrings.roleShopOwnerSubtitle,
+                title: context.l10n.t('roleShopOwner'),
+                subtitle: context.l10n.t('roleShopOwnerSubtitle'),
                 selected: _selectedRole == UserRole.business,
                 onTap: () => setState(() => _selectedRole = UserRole.business),
               ),
               const SizedBox(height: 12),
               _RoleOptionCard(
                 icon: Icons.eco_outlined,
-                title: 'Farmer',
-                subtitle: AppStrings.roleFarmerSubtitle,
+                title: context.l10n.t('roleFarmer'),
+                subtitle: context.l10n.t('roleFarmerSubtitle'),
                 selected: _selectedRole == UserRole.farmer,
                 onTap: () => setState(() => _selectedRole = UserRole.farmer),
               ),
               const SizedBox(height: 24),
               CustomButton(
                 label: _selectedRole == UserRole.farmer
-                    ? AppStrings.continueAsFarmer
-                    : AppStrings.continueLabel,
+                    ? context.l10n.t('continueAsFarmer')
+                    : context.l10n.t('continueLabel'),
                 icon: Icons.arrow_forward,
                 onPressed: _selectedRole == null ? null : _onContinuePressed,
               ),
@@ -114,9 +111,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                       TextSpan(
                         style: AppTextStyles.bodySmall,
                         children: [
-                          const TextSpan(text: 'Already part of doko? '),
+                          TextSpan(text: context.l10n.t('alreadyPartOfDoko')),
                           TextSpan(
-                            text: 'Sign in',
+                            text: context.l10n.t('signIn'),
                             style: AppTextStyles.bodySmall.copyWith(
                               color: AppColors.primaryDark,
                               fontWeight: FontWeight.w700,
@@ -160,7 +157,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
             ),
             const SizedBox(width: 8),
             Text(
-              AppStrings.appName,
+              context.l10n.t('appName'),
               style: AppTextStyles.h2.copyWith(color: AppColors.primaryDark),
             ),
           ],
@@ -168,7 +165,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text(
-            'GROWN NEAR. SHARED FAIR.',
+            context.l10n.t('grownNearSharedFair'),
             style: AppTextStyles.caption.copyWith(letterSpacing: 0.6),
           ),
         ),
@@ -210,7 +207,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'From farms around you',
+                      context.l10n.t('fromFarmsAroundYou'),
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.textPrimary,
                       ),

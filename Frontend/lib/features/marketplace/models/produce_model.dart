@@ -45,7 +45,7 @@ class ProduceModel {
       pricePerUnit: double.tryParse('${json['price_per_unit']}') ?? 0,
       location: (json['location'] as String?) ?? '',
       description: (json['description'] as String?) ?? '',
-      imageUrl: _resolveImageUrl(json['image'] as String?),
+      imageUrl: resolveApiUrl(json['image'] as String?),
       isActive: (json['is_active'] as bool?) ?? true,
     );
   }
@@ -92,12 +92,4 @@ class ProduceModel {
 
   static String _trim(double v) =>
       v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
-
-  static String? _resolveImageUrl(String? raw) {
-    final value = (raw ?? '').trim();
-    if (value.isEmpty) return null;
-    final parsed = Uri.tryParse(value);
-    if (parsed != null && parsed.hasScheme) return value;
-    return Uri.parse(ApiConfig.baseUrl).resolve(value).toString();
-  }
 }

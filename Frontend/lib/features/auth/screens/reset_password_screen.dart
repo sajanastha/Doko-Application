@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -7,10 +9,22 @@ import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_textfield.dart';
 import 'password_reset_localizations.dart';
 
-class ResetPasswordScreen extends StatefulWidget {
-  final VoidCallback onResetComplete;
+typedef PasswordResetConfirmer = Future<void> Function({
+  required String token,
+  required String newPassword,
+});
 
-  const ResetPasswordScreen({super.key, required this.onResetComplete});
+class ResetPasswordScreen extends StatefulWidget {
+  final String email;
+  final VoidCallback onResetComplete;
+  final PasswordResetConfirmer? passwordResetConfirmer;
+
+  const ResetPasswordScreen({
+    super.key,
+    required this.email,
+    required this.onResetComplete,
+    this.passwordResetConfirmer,
+  });
 
   @override
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
@@ -26,12 +40,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   bool _submitting = false;
   bool _complete = false;
   String? _error;
+  Timer? _successRedirect;
 
   @override
   void dispose() {
     _tokenController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
+    _successRedirect?.cancel();
     super.dispose();
   }
 
@@ -42,11 +58,17 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       _error = null;
     });
     try {
-      await ApiService.instance.confirmPasswordReset(
+      await (widget.passwordResetConfirmer ??
+          ApiService.instance.confirmPasswordReset)(
         token: _tokenController.text,
         newPassword: _passwordController.text,
       );
-      if (mounted) setState(() => _complete = true);
+      if (mounted) {
+        setState(() => _complete = true);
+        _successRedirect = Timer(const Duration(milliseconds: 900), () {
+          if (mounted) widget.onResetComplete();
+        });
+      }
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -126,6 +148,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
+            Text(
+              widget.email,
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
             CustomTextField(
               label: strings.t('resetCode'),
               controller: _tokenController,

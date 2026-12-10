@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/conversations_controller.dart';
 import '../models/conversation_model.dart';
@@ -60,10 +61,10 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     )
                   else
                     const SizedBox(width: 12),
-                  Text('Messages', style: AppTextStyles.h2),
+                  Text(context.l10n.t('messages'), style: AppTextStyles.h2),
                   const Spacer(),
                   IconButton(
-                    tooltip: 'Refresh messages',
+                    tooltip: context.l10n.t('refresh'),
                     onPressed: controller.isLoading
                         ? null
                         : () => controller.load(currentProfileId: profileId),
@@ -75,7 +76,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: Text(
-                'Chat with shops about your produce and orders.',
+                context.l10n.t('chatIntro'),
                 style: AppTextStyles.bodySmall,
               ),
             ),
@@ -101,12 +102,12 @@ class _MessagesScreenState extends State<MessagesScreen> {
         onRefresh: () => controller.load(currentProfileId: profileId),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
+          children: [
             SizedBox(height: 70),
             EmptyView(
               icon: Icons.forum_outlined,
-              title: 'No conversations yet',
-              subtitle: 'Open an order or a product and tap Message to start chatting.',
+              title: context.l10n.t('noConversationsYet'),
+              subtitle: context.l10n.t('noConversationsHint'),
             ),
           ],
         ),
@@ -205,14 +206,20 @@ class _ConversationTile extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          conversation.timeAgo,
+                          context.l10n.timeAgo(
+                            conversation.lastMessage?.sentAt ??
+                                conversation.updatedAt,
+                          ),
                           style: AppTextStyles.caption,
                         ),
                       ],
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      conversation.contextLabel,
+                      context.l10n.conversationContext(
+                        conversation.productName,
+                        conversation.orderId,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.caption.copyWith(
@@ -224,7 +231,10 @@ class _ConversationTile extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            conversation.lastMessagePreview,
+                            context.l10n.lastMessagePreview(
+                              conversation.lastMessage?.content ?? '',
+                              conversation.lastMessageIsMine,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.bodySmall.copyWith(

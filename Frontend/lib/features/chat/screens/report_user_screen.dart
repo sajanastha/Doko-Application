@@ -41,6 +41,7 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
   String _category = 'scam_fraud';
   bool _isSubmitting = false;
   bool _submitted = false;
+  String? _evidenceError;
 
   @override
   void dispose() {
@@ -70,7 +71,10 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
         accepted.add(_EvidencePhoto(file.name, await file.readAsBytes()));
       }
       if (!mounted) return;
-      setState(() => _photos.addAll(accepted.take(remaining)));
+      setState(() {
+        _photos.addAll(accepted.take(remaining));
+        if (_photos.isNotEmpty) _evidenceError = null;
+      });
       if (error != null) _showMessage(error);
     } catch (_) {
       if (mounted) _showMessage(strings.t('photoPickerError'));
@@ -78,7 +82,16 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+    if (_isSubmitting) return;
+    final formIsValid = _formKey.currentState!.validate();
+    if (_photos.isEmpty) {
+      setState(
+        () =>
+            _evidenceError = ReportLocalizations.of(context)
+                .t('evidenceRequired'),
+      );
+    }
+    if (!formIsValid || _photos.isEmpty) return;
     setState(() => _isSubmitting = true);
     try {
       await ApiService.instance.createReport(
@@ -102,7 +115,8 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -132,18 +146,19 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
           DropdownButtonFormField<String>(
             initialValue: _category,
             decoration: InputDecoration(labelText: strings.t('reason')),
-            items: [
-              ('scam_fraud', 'scam'),
-              ('fake_profile', 'fake'),
-              ('payment_issues', 'payment'),
-              ('harassment', 'harassment'),
-              ('other', 'other'),
-            ].map((option) {
-              return DropdownMenuItem(
-                value: option.$1,
-                child: Text(strings.t(option.$2)),
-              );
-            }).toList(),
+            items:
+                [
+                  ('scam_fraud', 'scam'),
+                  ('fake_profile', 'fake'),
+                  ('payment_issues', 'payment'),
+                  ('harassment', 'harassment'),
+                  ('other', 'other'),
+                ].map((option) {
+                  return DropdownMenuItem(
+                    value: option.$1,
+                    child: Text(strings.t(option.$2)),
+                  );
+                }).toList(),
             onChanged: (value) {
               if (value != null) setState(() => _category = value);
             },
@@ -187,6 +202,15 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
             ],
           ),
           Text(strings.t('evidenceHint')),
+          if (_evidenceError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                _evidenceError!,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: AppColors.error),
+              ),
+            ),
           if (_photos.isNotEmpty) ...[
             const SizedBox(height: 12),
             Wrap(
@@ -225,7 +249,12 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
           child: IconButton.filledTonal(
             visualDensity: VisualDensity.compact,
             tooltip: ReportLocalizations.of(context).t('removePhoto'),
-            onPressed: () => setState(() => _photos.removeAt(index)),
+            onPressed: () => setState(() {
+              _photos.removeAt(index);
+              _evidenceError = _photos.isEmpty
+                  ? ReportLocalizations.of(context).t('evidenceRequired')
+                  : null;
+            }),
             icon: const Icon(Icons.close, size: 16),
           ),
         ),
@@ -245,7 +274,10 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
             const SizedBox(height: 18),
             Text(strings.t('submitted'), textAlign: TextAlign.center),
             const SizedBox(height: 10),
-            Text(strings.t('submittedDescription'), textAlign: TextAlign.center),
+            Text(
+              strings.t('submittedDescription'),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),

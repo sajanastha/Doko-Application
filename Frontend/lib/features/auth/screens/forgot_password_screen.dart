@@ -8,10 +8,17 @@ import '../../../core/widgets/custom_textfield.dart';
 import 'password_reset_localizations.dart';
 import 'reset_password_screen.dart';
 
+typedef PasswordResetRequester = Future<void> Function(String email);
+
 class ForgotPasswordScreen extends StatefulWidget {
   final VoidCallback onResetComplete;
+  final PasswordResetRequester? passwordResetRequester;
 
-  const ForgotPasswordScreen({super.key, required this.onResetComplete});
+  const ForgotPasswordScreen({
+    super.key,
+    required this.onResetComplete,
+    this.passwordResetRequester,
+  });
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -21,7 +28,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   bool _submitting = false;
-  bool _instructionsRequested = false;
   String? _error;
 
   @override
@@ -37,9 +43,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       _error = null;
     });
     try {
-      await ApiService.instance.requestPasswordReset(_emailController.text);
+      final email = _emailController.text.trim();
+      await (widget.passwordResetRequester ??
+          ApiService.instance.requestPasswordReset)(email);
       if (!mounted) return;
-      setState(() => _instructionsRequested = true);
+      Navigator.of(context).pushReplacement<void, void>(
+        MaterialPageRoute<void>(
+          builder: (_) => ResetPasswordScreen(
+            email: email,
+            onResetComplete: widget.onResetComplete,
+          ),
+        ),
+      );
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -116,36 +131,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                if (_instructionsRequested) ...[
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.success.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      strings.t('instructionsSent'),
-                      style: AppTextStyles.bodySmall,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  CustomButton(
-                    label: strings.t('continueReset'),
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => ResetPasswordScreen(
-                          onResetComplete: widget.onResetComplete,
-                        ),
-                      ),
-                    ),
-                  ),
-                ] else
-                  CustomButton(
-                    label: strings.t('sendInstructions'),
-                    isLoading: _submitting,
-                    onPressed: () => _requestReset(strings),
-                  ),
+                CustomButton(
+                  label: strings.t('continueToPassword'),
+                  isLoading: _submitting,
+                  onPressed: () => _requestReset(strings),
+                ),
               ],
             ),
           ),

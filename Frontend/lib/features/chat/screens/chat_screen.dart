@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../l10n/app_localizations.dart';
 import 'report_localizations.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/chat_controller.dart';
@@ -65,8 +66,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final error = await _controller.sendMessage(text);
     if (!mounted) return;
     if (error != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.errorMessage(error))));
       return;
     }
     _textController.clear();
@@ -193,13 +195,13 @@ class _ChatScreenState extends State<ChatScreen> {
     String status;
     Color statusColor;
     if (_controller.isConnected) {
-      status = 'Online';
+      status = context.l10n.t('online');
       statusColor = AppColors.success;
     } else if (_controller.isReconnecting) {
-      status = 'Connecting...';
+      status = context.l10n.t('connecting');
       statusColor = AppColors.warning;
     } else {
-      status = 'Offline';
+      status = context.l10n.t('offline');
       statusColor = AppColors.textSecondary;
     }
 
@@ -263,7 +265,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    '$status · ${widget.conversation.contextLabel}',
+                    '$status · ${context.l10n.conversationContext(widget.conversation.productName, widget.conversation.orderId)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.caption,
@@ -290,10 +292,15 @@ class _ChatScreenState extends State<ChatScreen> {
             color: AppColors.warning,
           ),
           const SizedBox(width: 8),
-          Expanded(child: Text(message, style: AppTextStyles.caption)),
+          Expanded(
+            child: Text(
+              context.l10n.errorMessage(message),
+              style: AppTextStyles.caption,
+            ),
+          ),
           TextButton(
             onPressed: _controller.retryConnection,
-            child: const Text('Retry'),
+            child: Text(context.l10n.t('retry')),
           ),
         ],
       ),
@@ -311,10 +318,10 @@ class _ChatScreenState extends State<ChatScreen> {
       );
     }
     if (_controller.messages.isEmpty) {
-      return const EmptyView(
+      return EmptyView(
         icon: Icons.chat_bubble_outline,
-        title: 'Start the conversation',
-        subtitle: 'Send a message about price, quantity, or delivery.',
+        title: context.l10n.t('startConversation'),
+        subtitle: context.l10n.t('startConversationHint'),
       );
     }
 
@@ -355,7 +362,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   if (canSend != _canSend) setState(() => _canSend = canSend);
                 },
                 decoration: InputDecoration(
-                  hintText: 'Write a message...',
+                  hintText: context.l10n.t('writeMessage'),
                   hintStyle: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -448,7 +455,7 @@ class _MessageBubble extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  message.timeLabel,
+                  context.l10n.clockTime(message.sentAt),
                   style: AppTextStyles.caption.copyWith(
                     color: isMine
                         ? AppColors.textOnDark.withValues(alpha: 0.72)

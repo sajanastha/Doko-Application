@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import 'count_badge.dart';
 
 /// Bottom navigation bar shared by the farmer and business dashboards.
 ///
@@ -142,10 +143,21 @@ class _NavItem extends StatelessWidget {
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        isSelected ? item.activeIcon : item.icon,
-                        size: 23,
-                        color: c,
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Icon(
+                            isSelected ? item.activeIcon : item.icon,
+                            size: 23,
+                            color: c,
+                          ),
+                          if (item.badgeCount > 0)
+                            Positioned(
+                              top: -5,
+                              right: -9,
+                              child: CountBadge(count: item.badgeCount),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 3),
                       Text(
@@ -176,13 +188,25 @@ class BottomNavItem {
   final IconData icon;
   final IconData activeIcon;
   final String label;
+  final int badgeCount;
 
   const BottomNavItem({
     required this.icon,
     required this.activeIcon,
     required this.label,
-  });
+    this.badgeCount = 0,
+  }) : assert(badgeCount >= 0);
 
-  const BottomNavItem.simple({required IconData icon, required String label})
-    : this(icon: icon, activeIcon: icon, label: label);
+  const BottomNavItem.simple({
+    required IconData icon,
+    required String label,
+    int badgeCount = 0,
+  }) : this(icon: icon, activeIcon: icon, label: label, badgeCount: badgeCount);
+
+  BottomNavItem copyWith({int? badgeCount}) => BottomNavItem(
+    icon: icon,
+    activeIcon: activeIcon,
+    label: label,
+    badgeCount: badgeCount ?? this.badgeCount,
+  );
 }

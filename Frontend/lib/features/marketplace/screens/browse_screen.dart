@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/segmented_toggle.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../l10n/app_localizations.dart';
 import '../controllers/products_controller.dart';
 import '../models/farm_model.dart';
 import '../widgets/produce_card.dart';
@@ -85,7 +86,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                     )
                   else
                     const SizedBox(width: 12),
-                  Text('Browse', style: AppTextStyles.h2),
+                  Text(context.l10n.t('browse'), style: AppTextStyles.h2),
                 ],
               ),
             ),
@@ -113,7 +114,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                         onSubmitted: (_) => _search(),
                         style: AppTextStyles.bodyMedium,
                         decoration: InputDecoration(
-                          hintText: 'Search produce',
+                          hintText: context.l10n.t('searchProduce'),
                           hintStyle: AppTextStyles.bodyMedium.copyWith(
                             color: AppColors.textSecondary,
                           ),
@@ -128,7 +129,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                       ),
                     ),
                     PopupMenuButton<String?>(
-                      tooltip: 'Filter by category',
+                      tooltip: context.l10n.t('filterByCategory'),
                       icon: Icon(
                         Icons.tune,
                         size: 18,
@@ -142,14 +143,14 @@ class _BrowseScreenState extends State<BrowseScreen> {
                             category: value == '' ? null : value,
                           ),
                       itemBuilder: (_) => [
-                        const PopupMenuItem<String?>(
+                        PopupMenuItem<String?>(
                           value: '',
-                          child: Text('All categories'),
+                          child: Text(context.l10n.t('allCategories')),
                         ),
                         ..._categories.entries.map(
                           (e) => PopupMenuItem<String?>(
                             value: e.key,
-                            child: Text(e.value),
+                            child: Text(context.l10n.t('cat_${e.key}')),
                           ),
                         ),
                       ],
@@ -161,14 +162,14 @@ class _BrowseScreenState extends State<BrowseScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: SegmentedToggle(
-                options: const [
+                options: [
                   SegmentedOption(
                     icon: Icons.shopping_basket_outlined,
-                    label: 'Products',
+                    label: context.l10n.t('products'),
                   ),
                   SegmentedOption(
                     icon: Icons.landscape_outlined,
-                    label: 'Farms',
+                    label: context.l10n.t('farms'),
                   ),
                 ],
                 selectedIndex: _tabIndex,
@@ -200,10 +201,10 @@ class _BrowseScreenState extends State<BrowseScreen> {
   Widget _buildProductsGrid(ProductsController products) {
     final items = products.products;
     if (items.isEmpty) {
-      return const EmptyView(
+      return EmptyView(
         icon: Icons.search_off_outlined,
-        title: 'No produce found',
-        subtitle: 'Try a different search or category.',
+        title: context.l10n.t('noProduceFound'),
+        subtitle: context.l10n.t('tryDifferentSearch'),
       );
     }
     return RefreshableList(
@@ -235,10 +236,10 @@ class _BrowseScreenState extends State<BrowseScreen> {
   Widget _buildFarmsList(ProductsController products) {
     final farms = FarmModel.fromProducts(products.products);
     if (farms.isEmpty) {
-      return const EmptyView(
+      return EmptyView(
         icon: Icons.landscape_outlined,
-        title: 'No farms yet',
-        subtitle: 'Farms appear here once they list produce.',
+        title: context.l10n.t('noFarmsYet'),
+        subtitle: context.l10n.t('farmsAppearHere'),
       );
     }
     return RefreshableList(

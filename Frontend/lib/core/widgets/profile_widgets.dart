@@ -8,6 +8,7 @@ import '../../features/marketplace/controllers/orders_controller.dart';
 import '../../features/marketplace/controllers/products_controller.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import '../../l10n/app_localizations.dart';
 import 'custom_button.dart';
 import 'custom_textfield.dart';
 
@@ -93,15 +94,19 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     if (ok) {
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile updated'),
+        SnackBar(
+          content: Text(context.l10n.t('profileUpdated')),
           backgroundColor: AppColors.success,
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(auth.errorMessage ?? 'Could not save your changes.'),
+          content: Text(
+            auth.errorMessage == null
+                ? context.l10n.t('couldNotSaveChanges')
+                : context.l10n.errorMessage(auth.errorMessage),
+          ),
         ),
       );
     }
@@ -133,7 +138,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             ],
             const SizedBox(height: 4),
             CustomButton(
-              label: 'Save changes',
+              label: context.l10n.t('saveChanges'),
               isLoading: _saving,
               onPressed: _save,
             ),
@@ -150,16 +155,16 @@ Future<void> confirmLogout(BuildContext context) async {
   final yes = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Log out?'),
-      content: const Text('You will need to log in again to use Doko.'),
+      title: Text(ctx.l10n.t('logoutConfirmTitle')),
+      content: Text(ctx.l10n.t('logoutConfirmBody')),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
+          child: Text(ctx.l10n.t('cancel')),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Log out'),
+          child: Text(ctx.l10n.t('logOut')),
         ),
       ],
     ),

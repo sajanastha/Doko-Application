@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Small shared widgets for the three states every server-backed list has:
 /// loading, failed, and empty.
@@ -44,7 +45,7 @@ class ErrorView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              message,
+              context.l10n.errorMessage(message),
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyMedium,
             ),
@@ -55,7 +56,7 @@ class ErrorView extends StatelessWidget {
                 foregroundColor: AppColors.primaryDark,
                 side: const BorderSide(color: AppColors.primaryDark),
               ),
-              child: const Text('Try again'),
+              child: Text(context.l10n.t('tryAgain')),
             ),
           ],
         ),
