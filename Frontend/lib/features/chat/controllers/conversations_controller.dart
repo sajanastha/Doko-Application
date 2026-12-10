@@ -103,6 +103,18 @@ class ConversationsController extends ChangeNotifier {
     );
   }
 
+  /// Creates/reuses the general conversation for a farmer/buyer pair
+  /// (no product or order attached) and returns it.
+  Future<ConversationModel?> openGeneralConversation({
+    required int participantId,
+    required int currentProfileId,
+  }) async {
+    return _create(
+      participantId: participantId,
+      currentProfileId: currentProfileId,
+    );
+  }
+
   Future<ConversationModel?> _create({
     required int participantId,
     required int currentProfileId,

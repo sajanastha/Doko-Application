@@ -481,8 +481,36 @@ class _MarketplaceHomeContent extends StatelessWidget {
               builder: (_) => FarmPublicProfileScreen(farm: farms[i]),
             ),
           ),
+          onChat: () => _openFarmerChat(context, farms[i]),
         ),
       ),
+    );
+  }
+
+  Future<void> _openFarmerChat(BuildContext context, FarmModel farm) async {
+    final currentProfileId = context.read<AuthController>().profileId;
+    if (currentProfileId == null) return;
+    final participantId = int.tryParse(farm.id);
+    if (participantId == null) return;
+    final conversations = context.read<ConversationsController>();
+    final conversation = await conversations.openGeneralConversation(
+      participantId: participantId,
+      currentProfileId: currentProfileId,
+    );
+    if (!context.mounted) return;
+    if (conversation == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            conversations.actionError ?? context.l10n.t('couldNotStartConversation'),
+          ),
+        ),
+      );
+      return;
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ChatScreen(conversation: conversation)),
     );
   }
 }
@@ -773,15 +801,9 @@ class _OrderCard extends StatelessWidget {
                   context.l10n.t('couldNotStartConversation'),
             ),
           ),
-        ),
-      );
-      return;
-    }
-
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => ChatScreen(conversation: conversation)),
+      ),
     );
+  }
   }
 
   @override

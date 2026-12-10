@@ -13,9 +13,10 @@ import '../models/farm_model.dart';
 class FarmCard extends StatelessWidget {
   final FarmModel farm;
   final VoidCallback? onTap;
+  final VoidCallback? onChat;
   final double? width;
 
-  const FarmCard({super.key, required this.farm, this.onTap, this.width});
+  const FarmCard({super.key, required this.farm, this.onTap, this.onChat, this.width});
 
   @override
   Widget build(BuildContext context) {
@@ -52,29 +53,50 @@ class FarmCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              farm.name,
-              style: AppTextStyles.bodyMedium.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
             Row(
               children: [
-                Icon(
-                  Icons.location_on_outlined,
-                  size: 12,
-                  color: AppColors.textSecondary,
-                ),
-                const SizedBox(width: 2),
                 Expanded(
-                  child: Text(
-                    farm.location,
-                    style: AppTextStyles.caption,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        farm.name,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            size: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: Text(
+                              farm.location,
+                              style: AppTextStyles.caption,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
+                if (onChat != null)
+                  Material(
+                    color: AppColors.surface.withValues(alpha: 0.94),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      tooltip: context.l10n.t('chat'),
+                      icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                      onPressed: onChat,
+                    ),
+                  ),
               ],
             ),
             const SizedBox(height: 6),
