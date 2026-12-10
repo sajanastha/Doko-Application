@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
+import '../../../core/widgets/payment_arrangement_notice.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../chat/controllers/conversations_controller.dart';
 import '../../chat/screens/chat_screen.dart';
@@ -94,7 +95,7 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
         : int.tryParse('$farmerId');
     if (currentProfileId == null || participantId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Farmer details are not available yet.')),
+        SnackBar(content: Text(context.l10n.t('farmerDetailsUnavailable'))),
       );
       return;
     }
@@ -113,7 +114,10 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            conversations.actionError ?? 'Could not start the conversation.',
+            context.l10n.errorMessage(
+              conversations.actionError ??
+                  context.l10n.t('couldNotStartConversation'),
+            ),
           ),
         ),
       );
@@ -129,7 +133,7 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
   Future<void> _placeOrder() async {
     if (_quantity <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.enterValidQuantity)),
+        SnackBar(content: Text(context.l10n.t('enterValidQuantity'))),
       );
       return;
     }
@@ -142,14 +146,15 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
     setState(() => _isOrdering = false);
 
     if (error != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.errorMessage(error))));
       return;
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Order sent. The farmer will confirm it soon.'),
+        content: Text(context.l10n.t('orderSent')),
         backgroundColor: AppColors.success,
       ),
     );
@@ -178,12 +183,13 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
                     Text(p.name, style: AppTextStyles.h1),
                     const SizedBox(height: 6),
                     Text(
-                      p.priceLabel,
+                      context.l10n.moneyPerUnit(p.pricePerUnit, p.unit),
                       style: AppTextStyles.price.copyWith(fontSize: 22),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${p.stockLabel} · ${p.categoryLabel}',
+                      '${context.l10n.stock(p.availableQuantity, p.unit)} · '
+                      '${context.l10n.produceCategory(p.category, p.otherCategory)}',
                       style: AppTextStyles.bodySmall.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -196,12 +202,15 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
                     _buildFarmerCard(),
                     const SizedBox(height: 24),
 
-                    Text(AppStrings.comparePrices, style: AppTextStyles.h3),
+                    Text(
+                      context.l10n.t('comparePrices'),
+                      style: AppTextStyles.h3,
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       _options.length > 1
-                          ? 'Same produce from other farmers. Choose who to buy from.'
-                          : 'No other farmer is selling this right now.',
+                          ? context.l10n.t('sameProduceOther')
+                          : context.l10n.t('noOtherFarmer'),
                       style: AppTextStyles.bodySmall.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -216,14 +225,25 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(AppStrings.yourQuantity, style: AppTextStyles.h3),
+                        Text(
+                          context.l10n.t('yourQuantity'),
+                          style: AppTextStyles.h3,
+                        ),
                         _buildQuantityStepper(),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Up to ${p.stockLabel.replaceAll(' left', '')} available',
+                      context.l10n.upToAvailable(
+                        '${_qtyText(p.availableQuantity)} ${p.unit}',
+                      ),
                       style: AppTextStyles.caption,
+                    ),
+                    const SizedBox(height: 16),
+                    PaymentArrangementNotice(
+                      onArrangeOnlinePayment: _isOpeningChat
+                          ? null
+                          : _messageFarmer,
                     ),
                   ],
                 ),
@@ -314,7 +334,7 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Message farmer',
+            tooltip: context.l10n.t('messageFarmer'),
             onPressed: _isOpeningChat || _farmerInfo == null
                 ? null
                 : _messageFarmer,
@@ -386,7 +406,7 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  option.priceLabel,
+                  context.l10n.moneyPerUnit(option.pricePerUnit, option.unit),
                   style: AppTextStyles.bodySmall.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -426,9 +446,7 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
             setState(() => _quantity = next);
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('That is all the farmer has in stock.'),
-              ),
+              SnackBar(content: Text(context.l10n.t('allTheStock'))),
             );
           }
         }),
@@ -466,9 +484,9 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Total', style: AppTextStyles.caption),
+                Text(context.l10n.t('total'), style: AppTextStyles.caption),
                 Text(
-                  'Rs ${_totalPrice.toStringAsFixed(0)}',
+                  context.l10n.money(_totalPrice),
                   style: AppTextStyles.price.copyWith(fontSize: 20),
                 ),
               ],
@@ -476,7 +494,7 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
             const SizedBox(width: 16),
             Expanded(
               child: CustomButton(
-                label: 'Place order',
+                label: context.l10n.t('placeOrder'),
                 icon: Icons.shopping_basket_outlined,
                 isLoading: _isOrdering,
                 onPressed: _placeOrder,

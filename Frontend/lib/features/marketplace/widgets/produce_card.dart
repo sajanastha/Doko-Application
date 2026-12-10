@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../l10n/app_localizations.dart';
 import '../models/produce_model.dart';
 import 'produce_photo.dart';
 
@@ -79,12 +80,15 @@ class ProduceCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    produce.priceLabel,
+                    context.l10n.moneyPerUnit(
+                      produce.pricePerUnit,
+                      produce.unit,
+                    ),
                     style: AppTextStyles.price.copyWith(fontSize: 14),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    produce.stockLabel,
+                    context.l10n.stock(produce.availableQuantity, produce.unit),
                     style: AppTextStyles.caption,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

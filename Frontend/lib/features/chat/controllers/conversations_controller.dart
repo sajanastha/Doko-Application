@@ -16,6 +16,11 @@ class ConversationsController extends ChangeNotifier {
   List<ConversationModel> get conversations =>
       List.unmodifiable(_conversations);
 
+  int get unreadCount => _conversations.fold(
+    0,
+    (total, conversation) => total + conversation.unreadCount,
+  );
+
   Future<void> load({int? currentProfileId}) async {
     if (isLoading) return;
     isLoading = true;
@@ -41,6 +46,36 @@ class ConversationsController extends ChangeNotifier {
 
     isLoading = false;
     notifyListeners();
+  }
+
+  Future<ConversationModel?> fetchConversationById(
+    String id, {
+    int? currentProfileId,
+  }) async {
+    actionError = null;
+    try {
+      final data = await _api.getConversation(id);
+      final conversation = ConversationModel.fromJson(
+        data,
+        currentProfileId: currentProfileId,
+      );
+      final index = _conversations.indexWhere(
+        (item) => item.id == conversation.id,
+      );
+      if (index >= 0) {
+        _conversations[index] = conversation;
+      } else {
+        _conversations.insert(0, conversation);
+      }
+      notifyListeners();
+      return conversation;
+    } on ApiException catch (e) {
+      actionError = e.message;
+    } catch (_) {
+      actionError = 'Could not load this conversation.';
+    }
+    notifyListeners();
+    return null;
   }
 
   /// Creates/reuses the conversation for an order and returns it.

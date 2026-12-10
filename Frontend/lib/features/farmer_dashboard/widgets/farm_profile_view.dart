@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_textfield.dart';
+import '../../../core/widgets/profile_header_images.dart';
 import '../../../core/widgets/profile_widgets.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../marketplace/controllers/orders_controller.dart';
 
@@ -39,13 +40,15 @@ class FarmProfileView extends StatelessWidget {
       return value.isEmpty ? '—' : value;
     }
 
-    final name = auth.fullName.isEmpty ? 'Add your name' : auth.fullName;
+    final name = auth.fullName.isEmpty
+        ? context.l10n.t('addYourName')
+        : auth.fullName;
     final place = [
       profile['address'],
       profile['district'],
     ].whereType<String>().where((s) => s.trim().isNotEmpty).join(', ');
 
-    final acresText = '${auth.farmAcres} acres';
+    final acresText = '${auth.farmAcres} ${context.l10n.t('acres')}';
     final stockText = '${auth.farmStock} ${auth.farmStockLabel}';
 
     // Orders that are still open: waiting for a reply, or accepted but not done.
@@ -62,9 +65,15 @@ class FarmProfileView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _FarmHeader(
-                place: place.isEmpty ? 'Add your farm location' : place,
-                profileImageUrl: profile['farmer_image'] as String? ?? '',
+              ProfileHeaderImages(
+                coverImageUrl: profile['cover_image'] as String?,
+                profileImageUrl: profile['farmer_image'] as String?,
+                place: place.isEmpty
+                    ? context.l10n.t('addFarmLocation')
+                    : place,
+                coverFallbackIcon: Icons.landscape_outlined,
+                avatarFallbackIcon: Icons.agriculture_outlined,
+                coverHeight: 224,
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
@@ -83,7 +92,7 @@ class FarmProfileView extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Edit name',
+                          tooltip: context.l10n.t('editName'),
                           icon: const Icon(Icons.edit_outlined, size: 20),
                           color: AppColors.primaryDark,
                           onPressed: () => _showEditNameSheet(context),
@@ -96,7 +105,7 @@ class FarmProfileView extends StatelessWidget {
                         Expanded(
                           child: _FactTile(
                             icon: Icons.landscape_outlined,
-                            label: 'Land',
+                            label: context.l10n.t('land'),
                             value: acresText,
                           ),
                         ),
@@ -104,7 +113,7 @@ class FarmProfileView extends StatelessWidget {
                         Expanded(
                           child: _FactTile(
                             icon: Icons.inventory_2_outlined,
-                            label: 'Farm stock',
+                            label: context.l10n.t('farmStock'),
                             value: stockText,
                           ),
                         ),
@@ -113,7 +122,10 @@ class FarmProfileView extends StatelessWidget {
                     const SizedBox(height: 26),
 
                     // Manage your farm.
-                    Text('Manage your farm', style: AppTextStyles.h3),
+                    Text(
+                      context.l10n.t('manageYourFarm'),
+                      style: AppTextStyles.h3,
+                    ),
                     const SizedBox(height: 10),
                     Material(
                       color: AppColors.surface,
@@ -126,22 +138,22 @@ class FarmProfileView extends StatelessWidget {
                         children: [
                           _MenuRow(
                             icon: Icons.edit_location_alt_outlined,
-                            label: 'Edit details & location',
+                            label: context.l10n.t('editDetailsLocation'),
                             onTap: () => _showEditFarmSheet(context),
                           ),
                           const _RowDivider(),
                           _MenuRow(
                             icon: Icons.receipt_long_outlined,
-                            label: 'Ongoing orders',
+                            label: context.l10n.t('ongoingOrders'),
                             trailingText: ongoing == 0
-                                ? 'None'
-                                : '$ongoing ongoing',
+                                ? context.l10n.t('none')
+                                : context.l10n.ongoingCount(ongoing),
                             onTap: onOpenOrders,
                           ),
                           const _RowDivider(),
                           _MenuRow(
                             icon: Icons.logout,
-                            label: 'Log out',
+                            label: context.l10n.t('logOut'),
                             onTap: () => confirmLogout(context),
                           ),
                         ],
@@ -150,10 +162,13 @@ class FarmProfileView extends StatelessWidget {
                     const SizedBox(height: 28),
 
                     // What businesses see.
-                    Text('Farm details', style: AppTextStyles.h3),
+                    Text(
+                      context.l10n.t('farmDetails'),
+                      style: AppTextStyles.h3,
+                    ),
                     const SizedBox(height: 2),
                     Text(
-                      'This is how businesses see your farm.',
+                      context.l10n.t('farmDetailsSubtitle'),
                       style: AppTextStyles.bodySmall,
                     ),
                     const SizedBox(height: 10),
@@ -166,34 +181,55 @@ class FarmProfileView extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          _DetailRow(label: 'Email', value: v('email')),
-                          const _RowDivider(),
-                          _DetailRow(label: 'Phone', value: v('phone')),
-                          const _RowDivider(),
-                          _DetailRow(label: 'Location', value: v('address')),
-                          const _RowDivider(),
-                          _DetailRow(label: 'District', value: v('district')),
-                          const _RowDivider(),
-                          _DetailRow(label: 'Farm name', value: v('farm_name')),
+                          _DetailRow(
+                            label: context.l10n.t('email'),
+                            value: v('email'),
+                          ),
                           const _RowDivider(),
                           _DetailRow(
-                            label: 'Products produced',
+                            label: context.l10n.t('phone'),
+                            value: v('phone'),
+                          ),
+                          const _RowDivider(),
+                          _DetailRow(
+                            label: context.l10n.t('location'),
+                            value: v('address'),
+                          ),
+                          const _RowDivider(),
+                          _DetailRow(
+                            label: context.l10n.t('district'),
+                            value: v('district'),
+                          ),
+                          const _RowDivider(),
+                          _DetailRow(
+                            label: context.l10n.t('farmName'),
+                            value: v('farm_name'),
+                          ),
+                          const _RowDivider(),
+                          _DetailRow(
+                            label: context.l10n.t('productsProduced'),
                             value: v('products_produced'),
                           ),
                           const _RowDivider(),
                           _DetailRow(
-                            label: 'Product categories',
+                            label: context.l10n.t('productCategories'),
                             value: v('product_categories'),
                           ),
                           const _RowDivider(),
                           _DetailRow(
-                            label: 'Description',
+                            label: context.l10n.t('description'),
                             value: v('farmer_description'),
                           ),
                           const _RowDivider(),
-                          _DetailRow(label: 'Land', value: acresText),
+                          _DetailRow(
+                            label: context.l10n.t('land'),
+                            value: acresText,
+                          ),
                           const _RowDivider(),
-                          _DetailRow(label: 'Farm stock', value: stockText),
+                          _DetailRow(
+                            label: context.l10n.t('farmStock'),
+                            value: stockText,
+                          ),
                         ],
                       ),
                     ),
@@ -204,202 +240,6 @@ class FarmProfileView extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Header (cover photo + profile picture)
-// ---------------------------------------------------------------------------
-
-class _FarmHeader extends StatelessWidget {
-  final String place;
-  final String profileImageUrl;
-
-  const _FarmHeader({required this.place, required this.profileImageUrl});
-
-  @override
-  Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
-      child: SizedBox(
-        height: 280 + topInset * 0.5,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Cover photo of the farm.
-            _AssetPhoto(
-              names: const ['cover_page', 'cover', 'coverpage', 'cover_photo'],
-              fallback: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [AppColors.primaryDark, AppColors.primary],
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.landscape_outlined,
-                  size: 72,
-                  color: Colors.white.withValues(alpha: 0.35),
-                ),
-              ),
-            ),
-            // Dark fade so the white text is always readable.
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x66000000),
-                    Color(0x00000000),
-                    Color(0xB3000000),
-                  ],
-                  stops: [0.0, 0.45, 1.0],
-                ),
-              ),
-            ),
-            // Profile picture (top-right).
-            Positioned(
-              top: topInset + 14,
-              right: 16,
-              child: Container(
-                width: 84,
-                height: 84,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 3),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x33000000),
-                      blurRadius: 10,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: ClipOval(
-                  child: profileImageUrl.isEmpty
-                      ? _AssetPhoto(
-                          names: const [
-                            'profile',
-                            'profile_pic',
-                            'profile_photo',
-                            'avatar',
-                          ],
-                          fallback: Container(
-                            color: AppColors.surfaceMuted,
-                            alignment: Alignment.center,
-                            child: const Icon(
-                              Icons.person,
-                              size: 42,
-                              color: AppColors.primaryDark,
-                            ),
-                          ),
-                        )
-                      : Image.network(
-                          profileImageUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                color: AppColors.surfaceMuted,
-                                alignment: Alignment.center,
-                                child: const Icon(
-                                  Icons.person,
-                                  size: 42,
-                                  color: AppColors.primaryDark,
-                                ),
-                              ),
-                        ),
-                ),
-              ),
-            ),
-            // Farm location at the bottom of the cover.
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: 20,
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.place_outlined,
-                    size: 18,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      place,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodyLarge.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Loads `assets/images/<name>.<any extension>` where <name> is one of [names]
-/// (case-insensitive). Shows [fallback] when no such file exists.
-class _AssetPhoto extends StatefulWidget {
-  final List<String> names;
-  final Widget fallback;
-
-  const _AssetPhoto({required this.names, required this.fallback});
-
-  @override
-  State<_AssetPhoto> createState() => _AssetPhotoState();
-}
-
-class _AssetPhotoState extends State<_AssetPhoto> {
-  late final Future<String?> _path = _find();
-
-  Future<String?> _find() async {
-    try {
-      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-      const folder = 'assets/images/';
-      final wanted = widget.names.map((n) => n.toLowerCase()).toList();
-      for (final path in manifest.listAssets()) {
-        if (!path.startsWith(folder)) continue;
-        final file = path.substring(folder.length);
-        if (file.contains('/')) continue;
-        final dot = file.lastIndexOf('.');
-        final stem = (dot == -1 ? file : file.substring(0, dot)).toLowerCase();
-        if (wanted.contains(stem)) return path;
-      }
-    } catch (_) {
-      // Fall through to the placeholder.
-    }
-    return null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<String?>(
-      future: _path,
-      builder: (context, snapshot) {
-        final path = snapshot.data;
-        if (path == null) return widget.fallback;
-        return Image.asset(
-          path,
-          fit: BoxFit.cover,
-          width: double.infinity,
-          height: double.infinity,
-          errorBuilder: (_, __, ___) => widget.fallback,
-        );
-      },
     );
   }
 }
@@ -592,7 +432,7 @@ class _EditNameSheetState extends State<_EditNameSheet> {
     final value = _name.text.trim();
     if (value.isEmpty) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Please enter your name.')),
+        SnackBar(content: Text(context.l10n.t('enterYourName'))),
       );
       return;
     }
@@ -609,15 +449,19 @@ class _EditNameSheetState extends State<_EditNameSheet> {
     if (ok) {
       navigator.pop();
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Name updated'),
+        SnackBar(
+          content: Text(context.l10n.t('nameUpdated')),
           backgroundColor: AppColors.success,
         ),
       );
     } else {
       messenger.showSnackBar(
         SnackBar(
-          content: Text(auth.errorMessage ?? 'Could not save your name.'),
+          content: Text(
+            auth.errorMessage == null
+                ? context.l10n.t('couldNotSaveName')
+                : context.l10n.errorMessage(auth.errorMessage),
+          ),
         ),
       );
     }
@@ -637,12 +481,15 @@ class _EditNameSheetState extends State<_EditNameSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Edit your name', style: AppTextStyles.h3),
+            Text(context.l10n.t('editYourName'), style: AppTextStyles.h3),
             const SizedBox(height: 16),
-            CustomTextField(label: 'Full name', controller: _name),
+            CustomTextField(
+              label: context.l10n.t('fullName'),
+              controller: _name,
+            ),
             const SizedBox(height: 18),
             CustomButton(
-              label: 'Save name',
+              label: context.l10n.t('saveName'),
               isLoading: _saving,
               onPressed: _save,
             ),
@@ -733,26 +580,26 @@ class _EditFarmSheetState extends State<_EditFarmSheet> {
     final email = _server['email']!.text.trim().toLowerCase();
     if (email.isNotEmpty &&
         !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      warn('Please enter a valid email address.');
+      warn(context.l10n.t('invalidEmailPeriod'));
       return;
     }
 
     final acresRaw = _acres.text.trim().replaceAll(',', '');
     final acresValue = double.tryParse(acresRaw);
     if (acresRaw.isEmpty || acresValue == null || acresValue < 0) {
-      warn('Land must be a number, for example 110 or 2.5.');
+      warn(context.l10n.t('landMustBeNumber'));
       return;
     }
 
     final stockRaw = _stock.text.trim().replaceAll(',', '');
     final stockValue = int.tryParse(stockRaw);
     if (stockRaw.isEmpty || stockValue == null || stockValue < 0) {
-      warn('Farm stock must be a whole number, for example 4.');
+      warn(context.l10n.t('stockMustBeWhole'));
       return;
     }
 
     var label = _stockLabel.text.trim();
-    if (label.isEmpty) label = 'Stock';
+    if (label.isEmpty) label = context.l10n.t('stock');
 
     // ---- send only the server fields that changed -----------------------
     final changes = <String, dynamic>{};
@@ -769,7 +616,11 @@ class _EditFarmSheetState extends State<_EditFarmSheet> {
       if (!mounted) return;
       if (!ok) {
         setState(() => _saving = false);
-        warn(auth.errorMessage ?? 'Could not save your changes.');
+        warn(
+          auth.errorMessage == null
+              ? context.l10n.t('couldNotSaveChanges')
+              : context.l10n.errorMessage(auth.errorMessage),
+        );
         return;
       }
     }
@@ -785,8 +636,8 @@ class _EditFarmSheetState extends State<_EditFarmSheet> {
     if (!mounted) return;
     navigator.pop();
     messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Farm details updated'),
+      SnackBar(
+        content: Text(context.l10n.t('farmDetailsUpdated')),
         backgroundColor: AppColors.success,
       ),
     );
@@ -812,54 +663,57 @@ class _EditFarmSheetState extends State<_EditFarmSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Edit details & location', style: AppTextStyles.h3),
+            Text(
+              context.l10n.t('editDetailsLocation'),
+              style: AppTextStyles.h3,
+            ),
             const SizedBox(height: 16),
             CustomTextField(
-              label: 'Email',
+              label: context.l10n.t('email'),
               controller: _server['email']!,
               keyboardType: TextInputType.emailAddress,
             ),
             const SizedBox(height: 14),
             CustomTextField(
-              label: 'Phone',
+              label: context.l10n.t('phone'),
               controller: _server['phone']!,
               keyboardType: TextInputType.phone,
             ),
             const SizedBox(height: 14),
             CustomTextField(
-              label: 'Farm location',
+              label: context.l10n.t('farmLocation'),
               controller: _server['address']!,
             ),
             const SizedBox(height: 14),
             CustomTextField(
-              label: 'District',
+              label: context.l10n.t('district'),
               controller: _server['district']!,
             ),
             const SizedBox(height: 14),
             CustomTextField(
-              label: 'Farm or production business name',
+              label: context.l10n.t('farmProductionName'),
               controller: _server['farm_name']!,
             ),
             const SizedBox(height: 14),
             CustomTextField(
-              label: 'Products produced',
+              label: context.l10n.t('productsProduced'),
               controller: _server['products_produced']!,
               maxLines: 2,
             ),
             const SizedBox(height: 14),
             CustomTextField(
-              label: 'Product categories',
+              label: context.l10n.t('productCategories'),
               controller: _server['product_categories']!,
             ),
             const SizedBox(height: 14),
             CustomTextField(
-              label: 'Description',
+              label: context.l10n.t('description'),
               controller: _server['farmer_description']!,
               maxLines: 3,
             ),
             const SizedBox(height: 14),
             CustomTextField(
-              label: 'Land (acres)',
+              label: context.l10n.t('landAcres'),
               controller: _acres,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
@@ -867,20 +721,20 @@ class _EditFarmSheetState extends State<_EditFarmSheet> {
             ),
             const SizedBox(height: 14),
             CustomTextField(
-              label: 'Farm stock (how many)',
+              label: context.l10n.t('farmStockHowMany'),
               controller: _stock,
               keyboardType: TextInputType.number,
             ),
             const SizedBox(height: 14),
             CustomTextField(
-              label: 'Stock type',
+              label: context.l10n.t('stockType'),
               controller: _stockLabel,
-              hintText: 'e.g. Cows, Beehives, Plants, Goats',
-              helperText: 'Whatever your farm keeps or grows.',
+              hintText: context.l10n.t('stockTypeHint'),
+              helperText: context.l10n.t('stockTypeHelper'),
             ),
             const SizedBox(height: 18),
             CustomButton(
-              label: 'Save changes',
+              label: context.l10n.t('saveChanges'),
               isLoading: _saving,
               onPressed: _save,
             ),

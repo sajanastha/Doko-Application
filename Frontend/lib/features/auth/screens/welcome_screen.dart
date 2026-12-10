@@ -4,6 +4,8 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
+import '../../../core/widgets/language_toggle.dart';
+import '../../../l10n/app_localizations.dart';
 import 'login_screen.dart';
 import 'role_selection_screen.dart';
 
@@ -17,6 +19,7 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
@@ -36,6 +39,15 @@ class WelcomeScreen extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 colors: [Colors.transparent, Color(0xE61B5E20)],
                 stops: [0.35, 0.85],
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: const LanguageToggle(onDark: true),
               ),
             ),
           ),
@@ -70,14 +82,14 @@ class WelcomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    AppStrings.appTagline,
+                    l10n.t('appTagline'),
                     style: AppTextStyles.bodyMedium.copyWith(
                       color: Colors.white.withOpacity(0.9),
                     ),
                   ),
                   const SizedBox(height: 28),
                   CustomButton(
-                    label: AppStrings.login,
+                    label: l10n.t('login'),
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -102,7 +114,7 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        'Register',
+                        l10n.t('register'),
                         style: AppTextStyles.button.copyWith(
                           color: Colors.white,
                         ),

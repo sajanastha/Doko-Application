@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'core/localization/language_provider.dart';
 
 // Uncomment these once Firebase is set up (step 4 of the build order —
 // Connect Firebase and stub api_service.dart):
@@ -23,5 +24,6 @@ Future<void> main() async {
   //   options: DefaultFirebaseOptions.currentPlatform,
   // );
 
-  runApp(const DokoApp());
+  final languageProvider = await LanguageProvider.load();
+  runApp(DokoApp(languageProvider: languageProvider));
 }

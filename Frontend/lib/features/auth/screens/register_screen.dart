@@ -6,10 +6,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_textfield.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../farmer_dashboard/screens/dashboard_screen.dart';
 import '../../marketplace/screens/marketplace_home_screen.dart';
 import '../controllers/auth_controller.dart';
@@ -82,12 +82,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _imageBytes = bytes;
         _imageFilename = image.name;
       });
-    } on PlatformException catch (error) {
+    } on PlatformException {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.message ?? 'Could not select a profile image.'),
-        ),
+        SnackBar(content: Text(context.l10n.t('imagePickerError'))),
       );
     }
   }
@@ -114,14 +112,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _onSubmit() async {
     if (!widget.completingProfile && !_agreedToTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.mustAgreeToTerms)),
+        SnackBar(content: Text(context.l10n.t('mustAgreeToTerms'))),
       );
       return;
     }
     if (!widget.completingProfile &&
         _passwordController.text != _confirmPasswordController.text) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.passwordsDoNotMatch)),
+        SnackBar(content: Text(context.l10n.t('passwordsDoNotMatch'))),
       );
       return;
     }
@@ -147,20 +145,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
             : (district.isEmpty || farmName.isEmpty));
     if (missing) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.fillAllRequiredFields)),
+        SnackBar(content: Text(context.l10n.t('fillAllRequiredFields'))),
       );
       return;
     }
     if (!widget.completingProfile &&
         !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid email address')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.t('invalidEmail'))));
       return;
     }
     if (phone.length < 7 || phone.length > 15) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.invalidPhoneNumber)),
+        SnackBar(content: Text(context.l10n.t('invalidPhoneNumber'))),
       );
       return;
     }
@@ -216,9 +214,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (!success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(auth.errorMessage ?? AppStrings.somethingWentWrong),
-        ),
+        SnackBar(content: Text(context.l10n.errorMessage(auth.errorMessage))),
       );
       return;
     }
@@ -227,10 +223,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       SnackBar(
         content: Text(
           widget.completingProfile
-              ? 'Your ${_isShopOwner ? 'Business' : 'Farmer'} profile is ready.'
+              ? context.l10n.t(
+                  _isShopOwner ? 'profileReadyBusiness' : 'profileReadyFarmer',
+                )
               : _isShopOwner
-              ? 'Successfully registered as a Business! Please log in.'
-              : 'Successfully registered as a Farmer! Please log in.',
+              ? context.l10n.t('registerBusinessSuccess')
+              : context.l10n.t('registerFarmerSuccess'),
         ),
         backgroundColor: AppColors.success,
       ),
@@ -267,22 +265,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 20),
               Text(
                 _isShopOwner
-                    ? AppStrings.joinCommunityLabel.toUpperCase()
-                    : AppStrings.grownLocallyLabel.toUpperCase(),
+                    ? context.l10n.t('joinCommunityLabel').toUpperCase()
+                    : context.l10n.t('grownLocallyLabel').toUpperCase(),
                 style: AppTextStyles.caption.copyWith(letterSpacing: 0.6),
               ),
               const SizedBox(height: 8),
               Text(
                 _isShopOwner
-                    ? AppStrings.shopOwnerRegisterTitle
-                    : AppStrings.farmerRegisterTitle,
+                    ? context.l10n.t('shopOwnerRegisterTitle')
+                    : context.l10n.t('farmerRegisterTitle'),
                 style: AppTextStyles.h1,
               ),
               const SizedBox(height: 8),
               Text(
                 _isShopOwner
-                    ? AppStrings.shopOwnerRegisterSubtitle
-                    : AppStrings.farmerRegisterSubtitle,
+                    ? context.l10n.t('shopOwnerRegisterSubtitle')
+                    : context.l10n.t('farmerRegisterSubtitle'),
                 style: AppTextStyles.bodyMedium.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -290,18 +288,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 24),
 
               CustomTextField(
-                label: _isShopOwner ? "Owner's name" : AppStrings.fullName,
+                label: _isShopOwner
+                    ? context.l10n.t('ownerName')
+                    : context.l10n.t('fullName'),
                 controller: _fullNameController,
-                hintText: 'Your full name',
+                hintText: context.l10n.t('fullNameHint'),
                 prefixIcon: Icons.person_outline,
               ),
               const SizedBox(height: 16),
 
               if (!widget.completingProfile) ...[
                 CustomTextField(
-                  label: 'Email',
+                  label: context.l10n.t('email'),
                   controller: _emailController,
-                  hintText: 'you@example.com',
+                  hintText: context.l10n.t('emailExample'),
                   prefixIcon: Icons.mail_outline,
                   keyboardType: TextInputType.emailAddress,
                 ),
@@ -309,7 +309,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ],
 
               CustomTextField(
-                label: AppStrings.mobileNumber,
+                label: context.l10n.t('mobileNumber'),
                 controller: _mobileController,
                 hintText: '+9779841234567',
                 prefixIcon: Icons.call_outlined,
@@ -320,23 +320,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
               // Business-only fields.
               if (_isShopOwner) ...[
                 CustomTextField(
-                  label: 'Business name',
+                  label: context.l10n.t('businessName'),
                   controller: _shopNameController,
-                  hintText: 'e.g. Maya Fresh Store',
+                  hintText: context.l10n.t('shopNameHint'),
                   prefixIcon: Icons.storefront_outlined,
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   initialValue: _businessType,
-                  decoration: const InputDecoration(
-                    labelText: 'Business type',
-                    prefixIcon: Icon(Icons.category_outlined),
+                  decoration: InputDecoration(
+                    labelText: context.l10n.t('businessType'),
+                    prefixIcon: const Icon(Icons.category_outlined),
                   ),
-                  hint: const Text('Select a business type'),
+                  hint: Text(context.l10n.t('selectBusinessType')),
                   items: _businessTypes
                       .map(
-                        (type) =>
-                            DropdownMenuItem(value: type, child: Text(type)),
+                        (type) => DropdownMenuItem(
+                          value: type,
+                          child: Text(context.l10n.businessTypeLabel(type)),
+                        ),
                       )
                       .toList(),
                   onChanged: (value) => setState(() => _businessType = value),
@@ -344,9 +346,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
               ] else ...[
                 CustomTextField(
-                  label: 'Farm or production business name',
+                  label: context.l10n.t('farmProductionName'),
                   controller: _farmNameController,
-                  hintText: 'e.g. Green Valley Farm',
+                  hintText: context.l10n.t('farmNameExample'),
                   prefixIcon: Icons.agriculture_outlined,
                 ),
                 const SizedBox(height: 16),
@@ -354,12 +356,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               CustomTextField(
                 label: _isShopOwner
-                    ? 'Business address'
-                    : AppStrings.farmLocation,
+                    ? context.l10n.t('businessAddress')
+                    : context.l10n.t('farmLocation'),
                 controller: _locationController,
                 hintText: _isShopOwner
-                    ? 'Area, municipality or city'
-                    : 'Village or municipality',
+                    ? context.l10n.t('shopAddressHint')
+                    : context.l10n.t('farmLocationHint'),
                 prefixIcon: Icons.location_on_outlined,
               ),
               const SizedBox(height: 16),
@@ -367,47 +369,47 @@ class _RegisterScreenState extends State<RegisterScreen> {
               // Farmer-only field.
               if (!_isShopOwner) ...[
                 CustomTextField(
-                  label: 'District',
+                  label: context.l10n.t('district'),
                   controller: _districtController,
-                  hintText: 'e.g. Lalitpur',
+                  hintText: context.l10n.t('districtExample'),
                   prefixIcon: Icons.map_outlined,
                 ),
                 const SizedBox(height: 16),
                 CustomTextField(
-                  label: 'Products produced',
+                  label: context.l10n.t('productsProduced'),
                   controller: _productsProducedController,
-                  hintText: 'e.g. tomatoes, honey, tea',
+                  hintText: context.l10n.t('productsExample'),
                   prefixIcon: Icons.grass_outlined,
                   maxLines: 2,
                 ),
                 const SizedBox(height: 16),
                 CustomTextField(
-                  label: 'Product categories',
+                  label: context.l10n.t('productCategories'),
                   controller: _productCategoriesController,
-                  hintText: 'e.g. vegetables, fruit, spices',
+                  hintText: context.l10n.t('categoriesExample'),
                   prefixIcon: Icons.category_outlined,
                 ),
                 const SizedBox(height: 16),
                 CustomTextField(
-                  label: 'Farm or production description',
+                  label: context.l10n.t('farmDescription'),
                   controller: _farmerDescriptionController,
-                  hintText: 'Tell buyers about your farm or products',
+                  hintText: context.l10n.t('farmDescriptionHint'),
                   prefixIcon: Icons.notes_outlined,
                   maxLines: 3,
                 ),
               ] else ...[
                 CustomTextField(
-                  label: 'Products interested in purchasing',
+                  label: context.l10n.t('productsInterestedIn'),
                   controller: _productsInterestedController,
-                  hintText: 'e.g. seasonal vegetables, honey, tea',
+                  hintText: context.l10n.t('productsInterestedExample'),
                   prefixIcon: Icons.shopping_basket_outlined,
                   maxLines: 2,
                 ),
                 const SizedBox(height: 16),
                 CustomTextField(
-                  label: 'Business description',
+                  label: context.l10n.t('businessDescription'),
                   controller: _businessDescriptionController,
-                  hintText: 'Tell suppliers about your business',
+                  hintText: context.l10n.t('businessDescriptionHint'),
                   prefixIcon: Icons.notes_outlined,
                   maxLines: 3,
                 ),
@@ -418,11 +420,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               if (!widget.completingProfile) ...[
                 CustomTextField(
-                  label: AppStrings.password,
+                  label: context.l10n.t('password'),
                   controller: _passwordController,
                   obscureText: _obscurePassword,
-                  hintText: AppStrings.createPassword,
-                  helperText: AppStrings.passwordHint,
+                  hintText: context.l10n.t('createPassword'),
+                  helperText: context.l10n.t('passwordHint'),
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscurePassword
@@ -438,10 +440,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 CustomTextField(
-                  label: AppStrings.confirmPassword,
+                  label: context.l10n.t('confirmPassword'),
                   controller: _confirmPasswordController,
                   obscureText: _obscureConfirmPassword,
-                  hintText: 'Re-enter your password',
+                  hintText: context.l10n.t('reenterPassword'),
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscureConfirmPassword
@@ -464,10 +466,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Consumer<AuthController>(
                 builder: (context, auth, _) => CustomButton(
                   label: widget.completingProfile
-                      ? 'Create profile'
+                      ? context.l10n.t('createProfile')
                       : _isShopOwner
-                      ? AppStrings.createShopAccount
-                      : AppStrings.createFarmAccount,
+                      ? context.l10n.t('createShopAccount')
+                      : context.l10n.t('createFarmAccount'),
                   icon: Icons.arrow_forward,
                   isLoading: auth.isLoading,
                   onPressed: _onSubmit,
@@ -485,9 +487,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       TextSpan(
                         style: AppTextStyles.bodySmall,
                         children: [
-                          TextSpan(text: '${AppStrings.alreadyHaveAccount} '),
                           TextSpan(
-                            text: AppStrings.login,
+                            text: '${context.l10n.t('alreadyHaveAccount')} ',
+                          ),
+                          TextSpan(
+                            text: context.l10n.t('login'),
                             style: AppTextStyles.bodySmall.copyWith(
                               color: AppColors.primaryDark,
                               fontWeight: FontWeight.w700,
@@ -527,7 +531,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             const SizedBox(width: 6),
             Text(
-              AppStrings.appName,
+              context.l10n.t('appName'),
               style: AppTextStyles.h3.copyWith(color: AppColors.primaryDark),
             ),
           ],
@@ -536,7 +540,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           onPressed: () {
             // TODO: link to a help/FAQ screen
           },
-          child: Text(AppStrings.help, style: AppTextStyles.bodySmall),
+          child: Text(context.l10n.t('help'), style: AppTextStyles.bodySmall),
         ),
       ],
     );
@@ -549,8 +553,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         Text(
           _isShopOwner
-              ? 'Business image (optional)'
-              : 'Profile image (optional)',
+              ? context.l10n.t('businessImageOptional')
+              : context.l10n.t('profileImageOptional'),
           style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
@@ -585,7 +589,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
             OutlinedButton.icon(
               onPressed: _pickProfileImage,
               icon: const Icon(Icons.photo_library_outlined),
-              label: Text(image == null ? 'Choose image' : 'Change image'),
+              label: Text(
+                image == null
+                    ? context.l10n.t('chooseImage')
+                    : context.l10n.t('changeImage'),
+              ),
             ),
           ],
         ),
@@ -614,17 +622,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextSpan(
                 style: AppTextStyles.bodySmall,
                 children: [
-                  const TextSpan(text: "I agree to Doko's "),
+                  TextSpan(text: context.l10n.t('iAgreeToDoko')),
                   TextSpan(
-                    text: 'Terms of service',
+                    text: context.l10n.t('termsOfService'),
                     style: AppTextStyles.bodySmall.copyWith(
                       color: AppColors.primaryDark,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const TextSpan(text: ' and '),
+                  TextSpan(text: context.l10n.t('andConnector')),
                   TextSpan(
-                    text: 'Privacy policy',
+                    text: context.l10n.t('privacyPolicy'),
                     style: AppTextStyles.bodySmall.copyWith(
                       color: AppColors.primaryDark,
                       fontWeight: FontWeight.w600,

@@ -16,18 +16,15 @@ class PasswordResetLocalizations {
 
 const Map<String, String> _en = {
   'forgotTitle': 'Forgot password?',
-  'forgotDescription': 'Enter the email address linked to your DOKO account.',
+  'forgotDescription': 'Enter the email address linked to your DOKO account. We will send a one-time reset code if an account exists.',
   'email': 'Email address',
-  'sendInstructions': 'Send reset instructions',
-  'instructionsSent':
-      'If an account exists for that email, reset instructions have been sent.',
-  'continueReset': 'Enter reset code',
-  'resetTitle': 'Reset your password',
+  'continueToPassword': 'Continue to new password',
+  'resetTitle': 'New password',
   'resetDescription':
-      'Paste the one-time code from your email, then choose a new password.',
+      'Enter the one-time code sent to your email, then choose a new password.',
   'resetCode': 'One-time reset code',
-  'newPassword': 'New password',
-  'confirmPassword': 'Confirm new password',
+  'newPassword': 'New Password',
+  'confirmPassword': 'Confirm Password',
   'passwordsDoNotMatch': 'Passwords do not match.',
   'passwordTooShort': 'Use at least 8 characters.',
   'required': 'This field is required.',
@@ -46,17 +43,15 @@ const Map<String, String> _en = {
 
 const Map<String, String> _ne = {
   'forgotTitle': 'पासवर्ड बिर्सनुभयो?',
-  'forgotDescription': 'आफ्नो DOKO खातासँग जोडिएको इमेल ठेगाना लेख्नुहोस्।',
+  'forgotDescription': 'आफ्नो DOKO खातासँग जोडिएको इमेल लेख्नुहोस्। खाता भएमा एकपटक प्रयोग हुने रिसेट कोड पठाइनेछ।',
   'email': 'इमेल ठेगाना',
-  'sendInstructions': 'रिसेट निर्देशन पठाउनुहोस्',
-  'instructionsSent': 'यो इमेलमा खाता छ भने पासवर्ड रिसेट निर्देशन पठाइएको छ।',
-  'continueReset': 'रिसेट कोड राख्नुहोस्',
-  'resetTitle': 'पासवर्ड रिसेट गर्नुहोस्',
+  'continueToPassword': 'नयाँ पासवर्डमा जानुहोस्',
+  'resetTitle': 'नयाँ पासवर्ड',
   'resetDescription':
-      'इमेलमा आएको एकपटक प्रयोग हुने कोड राखेर नयाँ पासवर्ड छान्नुहोस्।',
+      'इमेलमा पठाइएको एकपटक प्रयोग हुने कोड राखेर नयाँ पासवर्ड छान्नुहोस्।',
   'resetCode': 'एकपटक प्रयोग हुने रिसेट कोड',
   'newPassword': 'नयाँ पासवर्ड',
-  'confirmPassword': 'नयाँ पासवर्ड पुष्टि गर्नुहोस्',
+  'confirmPassword': 'पासवर्ड पुष्टि गर्नुहोस्',
   'passwordsDoNotMatch': 'पासवर्डहरू मेल खाएनन्।',
   'passwordTooShort': 'कम्तीमा ८ अक्षर प्रयोग गर्नुहोस्।',
   'required': 'यो विवरण आवश्यक छ।',

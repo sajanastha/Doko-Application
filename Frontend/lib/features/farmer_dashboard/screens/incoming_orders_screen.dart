@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/segmented_toggle.dart';
+import '../../../core/widgets/payment_arrangement_notice.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_badge.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../chat/controllers/conversations_controller.dart';
 import '../../chat/screens/chat_screen.dart';
@@ -63,7 +64,11 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          error ?? (action == 'accept' ? 'Order accepted' : 'Order declined'),
+          error == null
+              ? context.l10n.t(
+                  action == 'accept' ? 'orderAccepted' : 'orderDeclined',
+                )
+              : context.l10n.errorMessage(error),
         ),
       ),
     );
@@ -74,7 +79,7 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
     final buyerId = order.buyerProfileId;
     if (currentProfileId == null || buyerId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Shop details are not available yet.')),
+        SnackBar(content: Text(context.l10n.t('shopDetailsUnavailable'))),
       );
       return;
     }
@@ -93,7 +98,10 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            conversations.actionError ?? 'Could not start the conversation.',
+            context.l10n.errorMessage(
+              conversations.actionError ??
+                  context.l10n.t('couldNotStartConversation'),
+            ),
           ),
         ),
       );
@@ -127,10 +135,13 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
                     )
                   else
                     const SizedBox(width: 12),
-                  Text(AppStrings.incomingOrders, style: AppTextStyles.h2),
+                  Text(
+                    context.l10n.t('incomingOrders'),
+                    style: AppTextStyles.h2,
+                  ),
                   const Spacer(),
                   IconButton(
-                    tooltip: 'Refresh',
+                    tooltip: context.l10n.t('refresh'),
                     icon: const Icon(Icons.refresh),
                     onPressed: orders.loadIncoming,
                   ),
@@ -140,17 +151,23 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: SegmentedToggle(
-                options: const [
-                  SegmentedOption(icon: Icons.inbox_outlined, label: 'All'),
+                options: [
+                  SegmentedOption(
+                    icon: Icons.inbox_outlined,
+                    label: context.l10n.t('all'),
+                  ),
                   SegmentedOption(
                     icon: Icons.hourglass_empty,
-                    label: 'Pending',
+                    label: context.l10n.t('pending'),
                   ),
                   SegmentedOption(
                     icon: Icons.check_circle_outline,
-                    label: 'Accepted',
+                    label: context.l10n.t('accepted'),
                   ),
-                  SegmentedOption(icon: Icons.history, label: 'Closed'),
+                  SegmentedOption(
+                    icon: Icons.history,
+                    label: context.l10n.t('closed'),
+                  ),
                 ],
                 selectedIndex: _filterIndex,
                 onChanged: (i) => setState(() => _filterIndex = i),
@@ -174,10 +191,10 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
       );
     }
     if (items.isEmpty) {
-      return const EmptyView(
+      return EmptyView(
         icon: Icons.inbox_outlined,
-        title: 'No orders here',
-        subtitle: 'New orders from shops will show up here.',
+        title: context.l10n.t('noOrdersHere'),
+        subtitle: context.l10n.t('newOrdersFromShops'),
       );
     }
     return RefreshableList(
@@ -220,31 +237,45 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(order.timeAgo, style: AppTextStyles.caption),
+                    Text(
+                      context.l10n.timeAgo(order.createdAt),
+                      style: AppTextStyles.caption,
+                    ),
                   ],
                 ),
               ),
               StatusBadge(
                 label: order.isPending
-                    ? 'New order'
-                    : (order.isAccepted ? 'Accepted' : order.statusLabel),
+                    ? context.l10n.t('newOrder')
+                    : context.l10n.statusLabel(order.status),
                 type: order.isPending ? BadgeType.info : order.badgeType,
               ),
             ],
           ),
           const SizedBox(height: 10),
           Text(
-            '${order.productName} · ${order.quantityLabel} × ${order.unitPriceLabel.replaceAll('/${order.unit}', '')}',
+            '${order.productName} · '
+            '${context.l10n.quantity(order.quantity, order.unit)} × '
+            '${context.l10n.money(order.unitPrice)}',
             style: AppTextStyles.bodySmall,
           ),
           if (order.note.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text('Note: ${order.note}', style: AppTextStyles.caption),
+            Text(
+              '${context.l10n.t('note')}: ${order.note}',
+              style: AppTextStyles.caption,
+            ),
           ],
           const SizedBox(height: 8),
           Text(
-            order.priceLabel,
+            context.l10n.money(order.totalPrice),
             style: AppTextStyles.price.copyWith(fontSize: 16),
+          ),
+          const SizedBox(height: 10),
+          PaymentArrangementNotice(
+            onArrangeOnlinePayment: _openingChatId == order.id
+                ? null
+                : () => _openChat(order),
           ),
           if (order.isPending) ...[
             const SizedBox(height: 12),
@@ -260,7 +291,7 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: Text(AppStrings.decline),
+                    child: Text(context.l10n.t('decline')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -282,7 +313,7 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : Text(AppStrings.acceptOrder),
+                        : Text(context.l10n.t('acceptOrder')),
                   ),
                 ),
               ],
@@ -290,27 +321,10 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
           ] else if (order.isAccepted) ...[
             const SizedBox(height: 8),
             Text(
-              'Waiting for the shop to confirm it received the produce.',
+              context.l10n.t('waitingForShopConfirm'),
               style: AppTextStyles.caption,
             ),
           ],
-          const SizedBox(height: 6),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _openingChatId == order.id
-                  ? null
-                  : () => _openChat(order),
-              icon: _openingChatId == order.id
-                  ? const SizedBox(
-                      height: 15,
-                      width: 15,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.chat_bubble_outline, size: 18),
-              label: const Text('Message shop'),
-            ),
-          ),
         ],
       ),
     );

@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/asset_photo.dart';
+import '../../../l10n/app_localizations.dart';
 import '../models/farm_model.dart';
 
 /// Farm profile card — used both in the dashboard's horizontal "Farms
@@ -78,9 +79,7 @@ class FarmCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              farm.activeListings == 1
-                  ? '1 listing'
-                  : '${farm.activeListings} listings',
+              context.l10n.listingsCount(farm.activeListings),
               style: AppTextStyles.caption,
             ),
           ],

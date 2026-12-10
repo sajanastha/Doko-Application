@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/segmented_toggle.dart';
@@ -11,6 +10,7 @@ import '../../../core/widgets/status_badge.dart';
 import '../../marketplace/controllers/products_controller.dart';
 import '../../marketplace/models/produce_model.dart';
 import '../../marketplace/widgets/produce_photo.dart';
+import '../../../l10n/app_localizations.dart';
 import 'add_edit_produce_screen.dart';
 
 /// Farmer's produce inventory screen — the farmer's own listings from
@@ -65,10 +65,11 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          error ??
-              (produce.isActive
-                  ? 'Listing hidden from shops'
-                  : 'Listing is now visible'),
+          error == null
+              ? context.l10n.t(
+                  produce.isActive ? 'listingHidden' : 'listingVisible',
+                )
+              : context.l10n.errorMessage(error),
         ),
       ),
     );
@@ -78,20 +79,17 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete listing?'),
-        content: Text(
-          '${produce.name} will be removed from the marketplace. '
-          'This cannot be undone.',
-        ),
+        title: Text(context.l10n.t('deleteListingTitle')),
+        content: Text(context.l10n.deleteListingBody(produce.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.t('cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Delete'),
+            child: Text(context.l10n.t('delete')),
           ),
         ],
       ),
@@ -104,8 +102,15 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
     );
     if (!mounted) return;
     setState(() => _busyId = null);
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(error ?? 'Listing deleted')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          error == null
+              ? context.l10n.t('listingDeleted')
+              : context.l10n.errorMessage(error),
+        ),
+      ),
+    );
   }
 
   @override
@@ -129,22 +134,25 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
                     )
                   else
                     const SizedBox(width: 12),
-                  Text(AppStrings.myProduce, style: AppTextStyles.h2),
+                  Text(context.l10n.t('myProduce'), style: AppTextStyles.h2),
                 ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: SegmentedToggle(
-                options: const [
-                  SegmentedOption(icon: Icons.grid_view, label: 'All'),
+                options: [
+                  SegmentedOption(
+                    icon: Icons.grid_view,
+                    label: context.l10n.t('all'),
+                  ),
                   SegmentedOption(
                     icon: Icons.visibility_outlined,
-                    label: 'Visible',
+                    label: context.l10n.t('visible'),
                   ),
                   SegmentedOption(
                     icon: Icons.visibility_off_outlined,
-                    label: 'Hidden',
+                    label: context.l10n.t('hidden'),
                   ),
                 ],
                 selectedIndex: _filterIndex,
@@ -159,7 +167,7 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
       floatingActionButton: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: CustomButton(
-          label: AppStrings.addProduceListing,
+          label: context.l10n.t('addProduceListing'),
           icon: Icons.add,
           onPressed: () => _openEditor(),
         ),
@@ -178,10 +186,10 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
       );
     }
     if (items.isEmpty) {
-      return const EmptyView(
+      return EmptyView(
         icon: Icons.eco_outlined,
-        title: 'No listings here yet',
-        subtitle: 'Tap "Add produce listing" to sell your harvest.',
+        title: context.l10n.t('noListingsHere'),
+        subtitle: context.l10n.t('tapAddListingToSell'),
       );
     }
 
@@ -227,12 +235,16 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${produce.priceLabel} · ${produce.stockLabel}',
+                    '${context.l10n.moneyPerUnit(produce.pricePerUnit, produce.unit)} · '
+                    '${context.l10n.stock(produce.availableQuantity, produce.unit)}',
                     style: AppTextStyles.caption,
                   ),
                   if (!produce.isActive) ...[
                     const SizedBox(height: 4),
-                    const StatusBadge(label: 'Hidden', type: BadgeType.neutral),
+                    StatusBadge(
+                      label: context.l10n.t('hidden'),
+                      type: BadgeType.neutral,
+                    ),
                   ],
                 ],
               ),
@@ -248,7 +260,7 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
               )
             else
               PopupMenuButton<String>(
-                tooltip: 'Listing actions',
+                tooltip: context.l10n.t('listingActions'),
                 icon: const Icon(
                   Icons.more_vert,
                   color: AppColors.textSecondary,
@@ -268,20 +280,22 @@ class _ProduceInventoryScreenState extends State<ProduceInventoryScreen> {
                   }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'edit',
-                    child: Text('Edit listing'),
+                    child: Text(context.l10n.t('editListing')),
                   ),
                   PopupMenuItem(
                     value: 'toggle',
                     child: Text(
-                      produce.isActive ? 'Hide from shops' : 'Show to shops',
+                      context.l10n.t(
+                        produce.isActive ? 'hideFromShops' : 'showToShops',
+                      ),
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'delete',
                     child: Text(
-                      'Delete',
+                      context.l10n.t('delete'),
                       style: TextStyle(color: AppColors.error),
                     ),
                   ),

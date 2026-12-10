@@ -4,10 +4,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_textfield.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../marketplace/controllers/products_controller.dart';
 import '../../marketplace/models/produce_model.dart';
@@ -79,10 +79,10 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
   String get _unitLabel =>
       _unitController.text.trim().replaceAll(RegExp(r'\s+'), ' ');
 
-  String get _quantityDescription {
+  String _quantityDescription(BuildContext context) {
     final quantity = double.tryParse(_quantityController.text.trim());
     if (quantity == null || quantity <= 0 || _unitLabel.isEmpty) {
-      return 'Enter quantity and unit';
+      return context.l10n.t('enterQuantityAndUnit');
     }
     return '${_plain(quantity)} $_unitLabel';
   }
@@ -157,27 +157,19 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
 
       if ((!extensionAllowed && !(extension.isEmpty && mimeAllowed)) ||
           (extension.isNotEmpty && !extensionAllowed)) {
-        setState(
-          () => _imageError = 'Please choose a JPG, JPEG, or PNG image.',
-        );
+        setState(() => _imageError = context.l10n.t('imageInvalidFormat'));
         return;
       }
 
       final length = await picked.length();
       if (length > _maxImageBytes) {
-        setState(
-          () =>
-              _imageError = 'Image is too large. Please choose one under 5 MB.',
-        );
+        setState(() => _imageError = context.l10n.t('imageTooLarge'));
         return;
       }
 
       final bytes = await picked.readAsBytes();
       if (bytes.length > _maxImageBytes) {
-        setState(
-          () =>
-              _imageError = 'Image is too large. Please choose one under 5 MB.',
-        );
+        setState(() => _imageError = context.l10n.t('imageTooLarge'));
         return;
       }
 
@@ -196,16 +188,18 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
     } on PlatformException {
       if (!mounted) return;
       setState(() {
-        _imageError = source == ImageSource.camera
-            ? 'Could not open the camera. Please allow camera access and try again.'
-            : 'Could not open the gallery. Please allow photo access and try again.';
+        _imageError = context.l10n.t(
+          source == ImageSource.camera
+              ? 'cameraPermissionError'
+              : 'galleryPermissionError',
+        );
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _imageError = source == ImageSource.camera
-            ? 'Could not take a photo. Please try again.'
-            : 'Could not choose a photo. Please try again.';
+        _imageError = context.l10n.t(
+          source == ImageSource.camera ? 'cameraError' : 'galleryError',
+        );
       });
     } finally {
       if (mounted) setState(() => _pickingImage = false);
@@ -233,15 +227,15 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
         location.isEmpty ||
         unit.isEmpty ||
         (_category == 'other' && other.isEmpty)) {
-      _toast(AppStrings.fillAllRequiredFields);
+      _toast(context.l10n.t('fillAllRequiredFields'));
       return;
     }
     if (quantity == null || quantity <= 0) {
-      _toast(AppStrings.enterValidQuantity);
+      _toast(context.l10n.t('enterValidQuantity'));
       return;
     }
     if (price == null || price <= 0) {
-      _toast('Please enter a price greater than zero');
+      _toast(context.l10n.t('priceGreaterThanZero'));
       return;
     }
 
@@ -269,13 +263,15 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
     setState(() => _saving = false);
 
     if (error != null) {
-      _toast(error);
+      _toast(context.l10n.errorMessage(error));
       return;
     }
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(_isEdit ? 'Listing updated' : 'Listing added'),
+        content: Text(
+          context.l10n.t(_isEdit ? 'listingUpdated' : 'listingAdded'),
+        ),
         backgroundColor: AppColors.success,
       ),
     );
@@ -285,16 +281,16 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this listing?'),
-        content: const Text('If it already has orders, hide it instead.'),
+        title: Text(context.l10n.t('deleteThisListingTitle')),
+        content: Text(context.l10n.t('deleteListingHint')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.t('cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(context.l10n.t('delete')),
           ),
         ],
       ),
@@ -309,12 +305,13 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
     setState(() => _saving = false);
 
     if (error != null) {
-      _toast(error);
+      _toast(context.l10n.errorMessage(error));
       return;
     }
     Navigator.pop(context);
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Listing deleted')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.t('listingDeleted'))));
   }
 
   Widget _label(String text) => Padding(
@@ -338,11 +335,8 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _label('Product photo'),
-        Text(
-          'Add a clear photo so shops know what you are selling.',
-          style: AppTextStyles.caption,
-        ),
+        _label(context.l10n.t('productPhoto')),
+        Text(context.l10n.t('photoHint'), style: AppTextStyles.caption),
         const SizedBox(height: 10),
         Container(
           width: double.infinity,
@@ -370,7 +364,7 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
                       : () => _pickImage(ImageSource.gallery),
                   style: buttonStyle,
                   icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Choose from Gallery'),
+                  label: Text(context.l10n.t('chooseFromGallery')),
                 ),
               ),
               const SizedBox(height: 8),
@@ -382,7 +376,7 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
                       : () => _pickImage(ImageSource.camera),
                   style: buttonStyle,
                   icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text('Take Photo'),
+                  label: Text(context.l10n.t('takePhoto')),
                 ),
               ),
               if (_hasPreview)
@@ -390,7 +384,7 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
                   onPressed: _pickingImage ? null : _removeImage,
                   style: TextButton.styleFrom(foregroundColor: AppColors.error),
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Remove photo'),
+                  label: Text(context.l10n.t('removePhoto')),
                 ),
               if (_imageError != null)
                 Padding(
@@ -417,7 +411,7 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
                 ),
               const SizedBox(height: 6),
               Text(
-                'JPG, JPEG or PNG. Maximum 5 MB.',
+                context.l10n.t('photoFormatNote'),
                 style: AppTextStyles.caption,
               ),
             ],
@@ -461,7 +455,7 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
             size: 42,
           ),
           const SizedBox(height: 8),
-          Text('No product photo selected', style: AppTextStyles.caption),
+          Text(context.l10n.t('noPhotoSelected'), style: AppTextStyles.caption),
         ],
       ),
     );
@@ -473,12 +467,12 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(
-          _isEdit ? AppStrings.editProduce : AppStrings.addProduceListing,
+          context.l10n.t(_isEdit ? 'editProduce' : 'addProduceListing'),
         ),
         actions: [
           if (_isEdit)
             IconButton(
-              tooltip: 'Delete',
+              tooltip: context.l10n.t('delete'),
               icon: const Icon(Icons.delete_outline),
               onPressed: _saving ? null : _delete,
             ),
@@ -491,21 +485,23 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CustomTextField(
-                label: AppStrings.produceName,
+                label: context.l10n.t('produceName'),
                 controller: _nameController,
-                hintText: 'e.g. Fresh tomatoes',
+                hintText: context.l10n.t('produceNameHint'),
                 prefixIcon: Icons.eco_outlined,
               ),
               const SizedBox(height: 16),
 
-              _label('Category'),
+              _label(context.l10n.t('category')),
               DropdownButtonFormField<String>(
                 initialValue: _category,
                 isExpanded: true,
                 items: _categories.entries
                     .map(
-                      (e) =>
-                          DropdownMenuItem(value: e.key, child: Text(e.value)),
+                      (e) => DropdownMenuItem(
+                        value: e.key,
+                        child: Text(context.l10n.t('cat_${e.key}')),
+                      ),
                     )
                     .toList(),
                 onChanged: (v) => setState(() => _category = v ?? 'other'),
@@ -514,9 +510,9 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
 
               if (_category == 'other') ...[
                 CustomTextField(
-                  label: 'What is it?',
+                  label: context.l10n.t('whatIsIt'),
                   controller: _otherCategoryController,
-                  hintText: 'e.g. Tomatoes',
+                  hintText: context.l10n.t('whatIsItHint'),
                   prefixIcon: Icons.grass_outlined,
                 ),
                 const SizedBox(height: 16),
@@ -528,7 +524,7 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
                   Expanded(
                     flex: 3,
                     child: CustomTextField(
-                      label: 'Quantity available',
+                      label: context.l10n.t('quantityAvailable'),
                       controller: _quantityController,
                       hintText: '50',
                       keyboardType: const TextInputType.numberWithOptions(
@@ -543,9 +539,9 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
                   Expanded(
                     flex: 2,
                     child: CustomTextField(
-                      label: AppStrings.unit,
+                      label: context.l10n.t('unit'),
                       controller: _unitController,
-                      hintText: 'e.g. crates',
+                      hintText: context.l10n.t('unitHint'),
                       inputFormatters: [LengthLimitingTextInputFormatter(50)],
                     ),
                   ),
@@ -563,7 +559,7 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  'Quantity: $_quantityDescription',
+                  '${context.l10n.t('quantity')}: ${_quantityDescription(context)}',
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.primaryDark,
                     fontWeight: FontWeight.w700,
@@ -574,8 +570,8 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
 
               CustomTextField(
                 label: _unitLabel.isEmpty
-                    ? 'Price per unit (Rs)'
-                    : 'Price per $_unitLabel (Rs)',
+                    ? context.l10n.t('pricePerUnitRs')
+                    : context.l10n.pricePerUnit(_unitLabel),
                 controller: _priceController,
                 hintText: '60',
                 keyboardType: const TextInputType.numberWithOptions(
@@ -586,17 +582,17 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
               const SizedBox(height: 16),
 
               CustomTextField(
-                label: 'Location',
+                label: context.l10n.t('location'),
                 controller: _locationController,
-                hintText: 'Village, municipality or district',
+                hintText: context.l10n.t('locationHint'),
                 prefixIcon: Icons.location_on_outlined,
               ),
               const SizedBox(height: 16),
 
               CustomTextField(
-                label: AppStrings.notesForShopOwners,
+                label: context.l10n.t('notesForShopOwners'),
                 controller: _descriptionController,
-                hintText: 'Optional: how it was grown, when it was picked...',
+                hintText: context.l10n.t('notesHint'),
               ),
               const SizedBox(height: 16),
 
@@ -608,13 +604,13 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
                   contentPadding: EdgeInsets.zero,
                   activeThumbColor: AppColors.primaryDark,
                   title: Text(
-                    'Visible to shops',
+                    context.l10n.t('visibleToShops'),
                     style: AppTextStyles.bodyMedium.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   subtitle: Text(
-                    'Turn off to hide this listing without deleting it.',
+                    context.l10n.t('visibleToShopsHint'),
                     style: AppTextStyles.caption,
                   ),
                   value: _isActive,
@@ -625,8 +621,8 @@ class _AddEditProduceScreenState extends State<AddEditProduceScreen> {
               const SizedBox(height: 24),
               CustomButton(
                 label: _isEdit
-                    ? AppStrings.saveChanges
-                    : AppStrings.addProduceListing,
+                    ? context.l10n.t('saveChanges')
+                    : context.l10n.t('addProduceListing'),
                 isLoading: _saving,
                 onPressed: _save,
               ),

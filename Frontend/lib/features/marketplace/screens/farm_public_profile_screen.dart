@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/asset_photo.dart';
+import '../../../l10n/app_localizations.dart';
 import '../controllers/products_controller.dart';
 import '../models/farm_model.dart';
 import '../models/produce_model.dart';
@@ -100,7 +101,7 @@ class _FarmPublicProfileScreenState extends State<FarmPublicProfileScreen> {
                       Expanded(
                         child: _FactTile(
                           icon: Icons.inventory_2_outlined,
-                          label: 'Active listings',
+                          label: context.l10n.t('activeListings'),
                           value: '${products.length}',
                         ),
                       ),
@@ -108,7 +109,7 @@ class _FarmPublicProfileScreenState extends State<FarmPublicProfileScreen> {
                       Expanded(
                         child: _FactTile(
                           icon: Icons.map_outlined,
-                          label: 'District',
+                          label: context.l10n.t('district'),
                           value: dash(district),
                         ),
                       ),
@@ -116,7 +117,7 @@ class _FarmPublicProfileScreenState extends State<FarmPublicProfileScreen> {
                   ),
                   const SizedBox(height: 26),
 
-                  Text('Farm details', style: AppTextStyles.h3),
+                  Text(context.l10n.t('farmDetails'), style: AppTextStyles.h3),
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -128,25 +129,37 @@ class _FarmPublicProfileScreenState extends State<FarmPublicProfileScreen> {
                     child: Column(
                       children: [
                         _DetailRow(
-                          label: 'Owner',
+                          label: context.l10n.t('owner'),
                           value: dash(_text('full_name')),
                         ),
                         const _RowDivider(),
-                        _DetailRow(label: 'Phone', value: dash(phone)),
+                        _DetailRow(
+                          label: context.l10n.t('phone'),
+                          value: dash(phone),
+                        ),
                         const _RowDivider(),
-                        _DetailRow(label: 'Location', value: dash(address)),
+                        _DetailRow(
+                          label: context.l10n.t('location'),
+                          value: dash(address),
+                        ),
                         const _RowDivider(),
-                        _DetailRow(label: 'District', value: dash(district)),
+                        _DetailRow(
+                          label: context.l10n.t('district'),
+                          value: dash(district),
+                        ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 26),
 
-                  Text('Produce from this farm', style: AppTextStyles.h3),
+                  Text(
+                    context.l10n.t('produceFromFarm'),
+                    style: AppTextStyles.h3,
+                  ),
                   const SizedBox(height: 10),
                   if (products.isEmpty)
                     Text(
-                      'No active listings right now.',
+                      context.l10n.t('noActiveListings'),
                       style: AppTextStyles.bodyMedium,
                     )
                   else
@@ -232,7 +245,7 @@ class _PublicHeader extends StatelessWidget {
                 color: Colors.black.withValues(alpha: 0.35),
                 shape: const CircleBorder(),
                 child: IconButton(
-                  tooltip: 'Back',
+                  tooltip: context.l10n.t('back'),
                   icon: const Icon(Icons.arrow_back, color: Colors.white),
                   onPressed: () => Navigator.maybePop(context),
                 ),
@@ -436,7 +449,8 @@ class _ProduceTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${produce.priceLabel} · ${produce.stockLabel}',
+                      '${context.l10n.moneyPerUnit(produce.pricePerUnit, produce.unit)} · '
+                      '${context.l10n.stock(produce.availableQuantity, produce.unit)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodySmall,

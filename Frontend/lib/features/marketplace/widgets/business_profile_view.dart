@@ -3,10 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
-import '../../../core/widgets/asset_photo.dart';
 import '../../../core/widgets/custom_button.dart';
+import '../../../core/widgets/profile_header_images.dart';
 import '../../../core/widgets/profile_widgets.dart';
 import '../../../core/widgets/status_badge.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/orders_controller.dart';
 import '../models/order_model.dart';
@@ -30,33 +31,38 @@ class BusinessProfileView extends StatefulWidget {
 class _BusinessProfileViewState extends State<BusinessProfileView> {
   int _tab = 0; // 0 Overview, 1 Orders, 2 Contact
 
-  static const _tabs = ['Overview', 'Orders', 'Contact'];
-
   void _editShop(BuildContext context) {
     showEditProfileSheet(
       context,
-      title: 'Edit shop details',
-      fields: const [
-        ProfileField('company_name', 'Shop name'),
-        ProfileField('business_type', 'Business type'),
-        ProfileField('company_address', 'Shop address'),
-        ProfileField('full_name', 'Owner name'),
+      title: context.l10n.t('editShopDetails'),
+      fields: [
+        ProfileField('company_name', context.l10n.t('shopName')),
+        ProfileField('business_type', context.l10n.t('businessType')),
+        ProfileField('company_address', context.l10n.t('shopAddress')),
+        ProfileField('full_name', context.l10n.t('ownerName')),
         ProfileField(
           'email',
-          'Email',
+          context.l10n.t('email'),
           keyboardType: TextInputType.emailAddress,
         ),
-        ProfileField('phone', 'Phone', keyboardType: TextInputType.phone),
+        ProfileField(
+          'phone',
+          context.l10n.t('phone'),
+          keyboardType: TextInputType.phone,
+        ),
         ProfileField(
           'contact_number',
-          'Contact number',
+          context.l10n.t('contactNumber'),
           keyboardType: TextInputType.phone,
         ),
         ProfileField(
           'products_interested',
-          'Products interested in purchasing',
+          context.l10n.t('productsInterestedIn'),
         ),
-        ProfileField('business_description', 'Business description'),
+        ProfileField(
+          'business_description',
+          context.l10n.t('businessDescription'),
+        ),
       ],
     );
   }
@@ -72,11 +78,14 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
 
     final shopName = raw('company_name').isNotEmpty
         ? raw('company_name')
-        : (auth.displayName.isNotEmpty ? auth.displayName : 'Your shop');
+        : (auth.displayName.isNotEmpty
+              ? auth.displayName
+              : context.l10n.t('yourShop'));
     final type = raw('business_type');
     final address = raw('company_address');
     final description = raw('business_description');
     final businessImage = raw('business_image');
+    final coverImage = raw('cover_image');
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -84,81 +93,33 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _Banner(),
+            ProfileHeaderImages(
+              coverImageUrl: coverImage.isEmpty ? null : coverImage,
+              profileImageUrl: businessImage.isEmpty ? null : businessImage,
+              place: address,
+              coverFallbackIcon: Icons.storefront_outlined,
+              avatarFallbackIcon: Icons.storefront_outlined,
+              coverHeight: 150,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Logo + name.
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(17),
-                          child: businessImage.isEmpty
-                              ? AssetPhoto(
-                                  names: const [
-                                    'shop_logo',
-                                    'logo',
-                                    'business_logo',
-                                  ],
-                                  fallback: Container(
-                                    color: AppColors.primaryLight.withValues(
-                                      alpha: 0.18,
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: const Icon(
-                                      Icons.storefront_outlined,
-                                      size: 34,
-                                      color: AppColors.primaryDark,
-                                    ),
-                                  ),
-                                )
-                              : Image.network(
-                                  businessImage,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(
-                                        Icons.storefront_outlined,
-                                        size: 34,
-                                        color: AppColors.primaryDark,
-                                      ),
-                                ),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              shopName,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.h2,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              type.isEmpty
-                                  ? 'Business buyer'
-                                  : 'Business buyer · $type',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  Text(
+                    shopName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.h2,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    type.isEmpty
+                        ? context.l10n.t('businessBuyer')
+                        : context.l10n.buyerWithType(type),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySmall,
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -171,7 +132,9 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          address.isEmpty ? 'Add your shop address' : address,
+                          address.isEmpty
+                              ? context.l10n.t('addShopAddress')
+                              : address,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bodyMedium.copyWith(
@@ -184,7 +147,7 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
                   const SizedBox(height: 8),
                   Text(
                     description.isEmpty
-                        ? 'Buying fresh produce straight from local farmers.'
+                        ? context.l10n.t('buyingFresh')
                         : description,
                     style: AppTextStyles.bodyMedium,
                   ),
@@ -193,14 +156,14 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
                     children: [
                       Expanded(
                         child: CustomButton(
-                          label: 'Edit shop',
+                          label: context.l10n.t('editShop'),
                           onPressed: () => _editShop(context),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: CustomButton(
-                          label: 'My orders',
+                          label: context.l10n.t('myOrders'),
                           isOutlined: true,
                           onPressed: widget.onOpenOrders,
                         ),
@@ -218,9 +181,11 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
                     ),
                     child: Row(
                       children: [
-                        for (var i = 0; i < _tabs.length; i++) ...[
+                        for (var i = 0; i < 3; i++) ...[
                           _TabLabel(
-                            text: _tabs[i],
+                            text: context.l10n.t(
+                              ['overview', 'orders', 'contact'][i],
+                            ),
                             selected: _tab == i,
                             onTap: () => setState(() => _tab = i),
                           ),
@@ -231,15 +196,15 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
                   ),
                   const SizedBox(height: 18),
 
-                  if (_tab == 0) _overview(orders, v),
-                  if (_tab == 1) _ordersTab(orders),
-                  if (_tab == 2) _contactTab(v),
+                  if (_tab == 0) _overview(context, orders, v),
+                  if (_tab == 1) _ordersTab(context, orders),
+                  if (_tab == 2) _contactTab(context, v),
 
                   const SizedBox(height: 28),
                   OutlinedButton.icon(
                     onPressed: () => confirmLogout(context),
                     icon: const Icon(Icons.logout, size: 18),
-                    label: const Text('Log out'),
+                    label: Text(context.l10n.t('logOut')),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(48),
                       foregroundColor: AppColors.error,
@@ -260,7 +225,11 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
 
   // ---- Overview ----------------------------------------------------------
 
-  Widget _overview(OrdersController orders, String Function(String) v) {
+  Widget _overview(
+    BuildContext context,
+    OrdersController orders,
+    String Function(String) v,
+  ) {
     final all = orders.myOrders;
     final ongoing = all.where((o) => !o.isClosed).length;
     final completed = all.where((o) => o.status == 'completed').length;
@@ -268,33 +237,45 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Buying activity', style: AppTextStyles.h3),
+        Text(context.l10n.t('buyingActivity'), style: AppTextStyles.h3),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
-              child: _StatTile(value: '${all.length}', label: 'Total orders'),
+              child: _StatTile(
+                value: '${all.length}',
+                label: context.l10n.t('totalOrders'),
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _StatTile(value: '$ongoing', label: 'Ongoing'),
+              child: _StatTile(
+                value: '$ongoing',
+                label: context.l10n.t('ongoing'),
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _StatTile(value: '$completed', label: 'Received'),
+              child: _StatTile(
+                value: '$completed',
+                label: context.l10n.t('received'),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 24),
-        Text('Shop information', style: AppTextStyles.h3),
+        Text(context.l10n.t('shopInformation'), style: AppTextStyles.h3),
         const SizedBox(height: 10),
         _InfoCard(
           rows: [
-            _InfoRow('Shop name', v('company_name')),
-            _InfoRow('Business type', v('business_type')),
-            _InfoRow('Address', v('company_address')),
-            _InfoRow('Products interested in', v('products_interested')),
-            _InfoRow('Description', v('business_description')),
+            _InfoRow(context.l10n.t('shopName'), v('company_name')),
+            _InfoRow(context.l10n.t('businessType'), v('business_type')),
+            _InfoRow(context.l10n.t('address'), v('company_address')),
+            _InfoRow(
+              context.l10n.t('productsInterestedIn'),
+              v('products_interested'),
+            ),
+            _InfoRow(context.l10n.t('description'), v('business_description')),
           ],
         ),
       ],
@@ -303,7 +284,7 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
 
   // ---- Orders ------------------------------------------------------------
 
-  Widget _ordersTab(OrdersController orders) {
+  Widget _ordersTab(BuildContext context, OrdersController orders) {
     final recent = orders.myOrders.take(3).toList();
 
     if (orders.isLoadingMine && recent.isEmpty) {
@@ -330,7 +311,7 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'No orders yet. Browse produce and place your first order.',
+                context.l10n.t('noOrdersYetBrowse'),
                 style: AppTextStyles.bodyMedium,
               ),
             ),
@@ -344,13 +325,18 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Recent orders', style: AppTextStyles.h3)),
+            Expanded(
+              child: Text(
+                context.l10n.t('recentOrders'),
+                style: AppTextStyles.h3,
+              ),
+            ),
             TextButton(
               onPressed: widget.onOpenOrders,
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.primaryDark,
               ),
-              child: const Text('View all'),
+              child: Text(context.l10n.t('viewAll')),
             ),
           ],
         ),
@@ -365,94 +351,26 @@ class _BusinessProfileViewState extends State<BusinessProfileView> {
 
   // ---- Contact -----------------------------------------------------------
 
-  Widget _contactTab(String Function(String) v) {
+  Widget _contactTab(BuildContext context, String Function(String) v) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Contact details', style: AppTextStyles.h3),
+        Text(context.l10n.t('contactDetails'), style: AppTextStyles.h3),
         const SizedBox(height: 2),
         Text(
-          'Keep these up to date so farmers can reach you.',
+          context.l10n.t('contactDetailsSubtitle'),
           style: AppTextStyles.bodySmall,
         ),
         const SizedBox(height: 10),
         _InfoCard(
           rows: [
-            _InfoRow('Owner', v('full_name')),
-            _InfoRow('Email', v('email')),
-            _InfoRow('Phone', v('phone')),
-            _InfoRow('Contact number', v('contact_number')),
+            _InfoRow(context.l10n.t('owner'), v('full_name')),
+            _InfoRow(context.l10n.t('email'), v('email')),
+            _InfoRow(context.l10n.t('phone'), v('phone')),
+            _InfoRow(context.l10n.t('contactNumber'), v('contact_number')),
           ],
         ),
       ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Banner
-// ---------------------------------------------------------------------------
-
-class _Banner extends StatelessWidget {
-  const _Banner();
-
-  @override
-  Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-
-    return SizedBox(
-      height: 150 + topInset,
-      child: AssetPhoto(
-        names: const ['business_banner', 'banner', 'shop_banner'],
-        fallback: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppColors.primaryDark, AppColors.primary],
-            ),
-          ),
-          padding: EdgeInsets.fromLTRB(20, topInset + 12, 20, 18),
-          child: Stack(
-            children: [
-              Positioned(
-                right: -6,
-                top: 6,
-                child: Icon(
-                  Icons.eco,
-                  size: 96,
-                  color: Colors.white.withValues(alpha: 0.14),
-                ),
-              ),
-              Align(
-                alignment: Alignment.bottomLeft,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'BUYING BETTER, TOGETHER',
-                      style: AppTextStyles.caption.copyWith(
-                        color: Colors.white70,
-                        letterSpacing: 1.2,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Straight from\nlocal farms.',
-                      style: AppTextStyles.h1.copyWith(
-                        color: Colors.white,
-                        fontSize: 26,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -612,7 +530,9 @@ class _RecentOrderTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  order.productName.isEmpty ? 'Order' : order.productName,
+                  order.productName.isEmpty
+                      ? context.l10n.t('order')
+                      : order.productName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyLarge.copyWith(
@@ -621,20 +541,27 @@ class _RecentOrderTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '${order.quantityLabel} · ${order.priceLabel}',
+                  '${context.l10n.quantity(order.quantity, order.unit)} · '
+                  '${context.l10n.money(order.totalPrice)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySmall,
                 ),
-                if (order.timeAgo.isNotEmpty) ...[
+                if (order.createdAt != null) ...[
                   const SizedBox(height: 2),
-                  Text(order.timeAgo, style: AppTextStyles.caption),
+                  Text(
+                    context.l10n.timeAgo(order.createdAt),
+                    style: AppTextStyles.caption,
+                  ),
                 ],
               ],
             ),
           ),
           const SizedBox(width: 10),
-          StatusBadge(label: order.statusLabel, type: order.badgeType),
+          StatusBadge(
+            label: context.l10n.statusLabel(order.status),
+            type: order.badgeType,
+          ),
         ],
       ),
     );
