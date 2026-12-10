@@ -103,7 +103,10 @@ class ReportApiTests(APITestCase):
 
         response = self.client.post(
             reverse('report-list-create'),
-            self.payload(reported_user=other.pk),
+            {
+                **self.payload(reported_user=other.pk),
+                'evidence': [evidence_image()],
+            },
             format='multipart',
         )
 
@@ -115,7 +118,10 @@ class ReportApiTests(APITestCase):
 
         response = self.client.post(
             reverse('report-list-create'),
-            self.payload(category='payment_issues'),
+            {
+                **self.payload(category='payment_issues'),
+                'evidence': [evidence_image()],
+            },
             format='multipart',
         )
 
@@ -156,6 +162,19 @@ class ReportApiTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('reported_user', response.data)
+        self.assertFalse(ProfileReport.objects.exists())
+
+    def test_evidence_image_is_required(self):
+        self.client.force_authenticate(self.reporter_user)
+
+        response = self.client.post(
+            reverse('report-list-create'),
+            self.payload(),
+            format='multipart',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('evidence', response.data)
         self.assertFalse(ProfileReport.objects.exists())
 
     def test_unauthenticated_user_cannot_submit_report(self):

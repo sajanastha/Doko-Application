@@ -39,6 +39,11 @@ class ReportListCreateView(generics.ListCreateAPIView):
         serializer.is_valid(raise_exception=True)
 
         files = request.FILES.getlist('evidence')
+        if not files:
+            return Response(
+                {'evidence': ['At least one evidence image is required.']},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         if len(files) > MAX_EVIDENCE_FILES:
             return Response(
                 {

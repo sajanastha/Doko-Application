@@ -1,12 +1,28 @@
+from io import BytesIO
+import tempfile
+
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from django.urls import reverse
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from api.models import UserProfile
 
 User = get_user_model()
+
+
+def image_upload(filename):
+    buffer = BytesIO()
+    Image.new('RGB', (2, 2), color='green').save(buffer, format='PNG')
+    return SimpleUploadedFile(
+        filename,
+        buffer.getvalue(),
+        content_type='image/png',
+    )
 
 
 class AuthenticatedDashboardProfileTests(APITestCase):
@@ -80,6 +96,64 @@ class AuthenticatedDashboardProfileTests(APITestCase):
         self.assertEqual(self.farmer_profile.full_name, 'Asha Updated')
         self.assertEqual(self.farmer_profile.farm_name, 'New Valley')
         self.assertEqual(self.business_profile.company_name, 'Market House')
+
+    def test_farmer_can_upload_and_remove_profile_and_cover_images(self):
+        self.client.force_authenticate(self.farmer)
+
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.patch(
+                    self.url,
+                    {
+                        'farmer_image': image_upload('farmer.png'),
+                        'cover_image': image_upload('farm-cover.png'),
+                    },
+                    format='multipart',
+                )
+
+                self.assertEqual(
+                    response.status_code, status.HTTP_200_OK, response.data
+                )
+                self.farmer_profile.refresh_from_db()
+                self.assertTrue(self.farmer_profile.farmer_image.name)
+                self.assertTrue(self.farmer_profile.cover_image.name)
+
+                removed = self.client.patch(
+                    self.url,
+                    {'farmer_image': None, 'cover_image': None},
+                    format='json',
+                )
+
+                self.assertEqual(
+                    removed.status_code, status.HTTP_200_OK, removed.data
+                )
+                self.farmer_profile.refresh_from_db()
+                self.assertFalse(self.farmer_profile.farmer_image)
+                self.assertFalse(self.farmer_profile.cover_image)
+
+    def test_business_can_upload_own_images_without_changing_farmer(self):
+        self.client.force_authenticate(self.business)
+
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.patch(
+                    self.url,
+                    {
+                        'business_image': image_upload('business.png'),
+                        'cover_image': image_upload('shop-cover.png'),
+                    },
+                    format='multipart',
+                )
+
+                self.assertEqual(
+                    response.status_code, status.HTTP_200_OK, response.data
+                )
+                self.business_profile.refresh_from_db()
+                self.farmer_profile.refresh_from_db()
+                self.assertTrue(self.business_profile.business_image.name)
+                self.assertTrue(self.business_profile.cover_image.name)
+                self.assertFalse(self.farmer_profile.farmer_image)
+                self.assertFalse(self.farmer_profile.cover_image)
 
     def test_unauthenticated_profile_access_is_rejected(self):
         response = self.client.get(self.url)
