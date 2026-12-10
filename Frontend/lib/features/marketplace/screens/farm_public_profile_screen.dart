@@ -3,7 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
-import '../../../core/widgets/asset_photo.dart';
+import '../../../core/services/api_service.dart';
+import '../../../core/widgets/network_photo.dart';
 import '../../../l10n/app_localizations.dart';
 import '../controllers/products_controller.dart';
 import '../models/farm_model.dart';
@@ -76,7 +77,11 @@ class _FarmPublicProfileScreenState extends State<FarmPublicProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _PublicHeader(place: place.isEmpty ? widget.farm.location : place),
+            _PublicHeader(
+              place: place.isEmpty ? widget.farm.location : place,
+              profileImageUrl: resolveApiUrl(_info?['profile_image'] as String?),
+              coverImageUrl: resolveApiUrl(_info?['cover_image'] as String?),
+            ),
             Padding(
               padding: EdgeInsets.fromLTRB(
                 20,
@@ -191,8 +196,14 @@ class _FarmPublicProfileScreenState extends State<FarmPublicProfileScreen> {
 
 class _PublicHeader extends StatelessWidget {
   final String place;
+  final String? profileImageUrl;
+  final String? coverImageUrl;
 
-  const _PublicHeader({required this.place});
+  const _PublicHeader({
+    required this.place,
+    this.profileImageUrl,
+    this.coverImageUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -205,8 +216,9 @@ class _PublicHeader extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            AssetPhoto(
-              names: const ['cover_page', 'cover', 'coverpage', 'cover_photo'],
+            NetworkPhoto(
+              url: coverImageUrl,
+              fit: BoxFit.cover,
               fallback: Container(
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
@@ -270,13 +282,9 @@ class _PublicHeader extends StatelessWidget {
                   ],
                 ),
                 child: ClipOval(
-                  child: AssetPhoto(
-                    names: const [
-                      'profile',
-                      'profile_pic',
-                      'profile_photo',
-                      'avatar',
-                    ],
+                  child: NetworkPhoto(
+                    url: profileImageUrl,
+                    fit: BoxFit.cover,
                     fallback: Container(
                       color: AppColors.surfaceMuted,
                       alignment: Alignment.center,

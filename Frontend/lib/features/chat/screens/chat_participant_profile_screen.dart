@@ -84,7 +84,7 @@ class _ChatParticipantProfileScreenState
     final role = profile['role'] as String? ?? '';
     final isFarmer = role == 'farmer';
     final name = profile['display_name'] as String? ?? strings.t('profile');
-    final image = profile['profile_image'] as String?;
+    final image = resolveApiUrl(profile['profile_image'] as String?);
     final title = isFarmer
         ? (profile['farm_name'] as String? ?? '')
         : (profile['company_name'] as String? ?? '');

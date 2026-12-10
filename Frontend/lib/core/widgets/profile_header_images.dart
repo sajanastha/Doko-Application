@@ -52,6 +52,12 @@ class _ProfileHeaderImagesState extends State<ProfileHeaderImages> {
   final ImagePicker _picker = ImagePicker();
   bool _busy = false;
 
+  // Track previous URLs to add cache-busting only when an image actually
+  // changes. Flutter's Image.network caches by URL; if the backend reuses the
+  // same URL for a replaced image, the cached (old) image would be shown.
+  String? _previousAvatarUrl;
+  String? _previousCoverUrl;
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
@@ -62,6 +68,13 @@ class _ProfileHeaderImagesState extends State<ProfileHeaderImages> {
     final avatarUrl = resolveApiUrl(widget.profileImageUrl);
     final busy = _busy || auth.isUploadingImage;
     final place = (widget.place ?? '').trim();
+
+    // Cache-bust when a URL changes so the newly uploaded image is loaded
+    // immediately instead of a stale cached copy.
+    final avatarSource = _cacheBusted(avatarUrl, _previousAvatarUrl);
+    final coverSource = _cacheBusted(coverUrl, _previousCoverUrl);
+    _previousAvatarUrl = avatarUrl;
+    _previousCoverUrl = coverUrl;
 
     return SizedBox(
       height: totalHeight,
@@ -81,7 +94,7 @@ class _ProfileHeaderImagesState extends State<ProfileHeaderImages> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    _CoverImage(url: coverUrl, icon: widget.coverFallbackIcon),
+                    _CoverImage(url: coverSource, icon: widget.coverFallbackIcon),
                     const DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -159,7 +172,7 @@ class _ProfileHeaderImagesState extends State<ProfileHeaderImages> {
                     ),
                     child: ClipOval(
                       child: _AvatarImage(
-                        url: avatarUrl,
+                        url: avatarSource,
                         icon: widget.avatarFallbackIcon,
                       ),
                     ),
@@ -325,6 +338,11 @@ class _ProfileHeaderImagesState extends State<ProfileHeaderImages> {
         filename: filename,
       );
       if (!mounted) return;
+      if (success) {
+        // Re-fetch the profile from the backend so every screen that reads
+        // auth.profile sees the latest image URL immediately.
+        await auth.refreshProfile();
+      }
       _showMessage(
         success
             ? (field == 'profile_picture'
@@ -391,6 +409,9 @@ class _ProfileHeaderImagesState extends State<ProfileHeaderImages> {
     final auth = context.read<AuthController>();
     final success = await auth.removeProfileImage(field: field);
     if (!mounted) return;
+    if (success) {
+      await auth.refreshProfile();
+    }
     setState(() => _busy = false);
     _showMessage(
       success
@@ -421,6 +442,16 @@ class _ProfileHeaderImagesState extends State<ProfileHeaderImages> {
     final trimmed = raw.trim().replaceAll(RegExp(r'[/\\]'), '_');
     if (trimmed.isEmpty || !trimmed.contains('.')) return 'photo.jpg';
     return trimmed;
+  }
+
+  /// Returns [url] with a cache-busting query parameter when it differs from
+  /// [previousUrl]. This forces Flutter's Image.network to load the new image
+  /// instead of showing a stale cached copy when the backend reuses the same
+  //  URL for a replaced image file.
+  String? _cacheBusted(String? url, String? previousUrl) {
+    if (url == null || url == previousUrl) return url;
+    final separator = url.contains('?') ? '&' : '?';
+    return '$url$separator=t=${DateTime.now().millisecondsSinceEpoch}';
   }
 }
 
