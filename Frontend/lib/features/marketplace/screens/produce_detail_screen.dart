@@ -5,14 +5,17 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/payment_arrangement_notice.dart';
+import '../../../core/localization/dashboard_profile_localizations.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../chat/controllers/conversations_controller.dart';
 import '../../chat/screens/chat_screen.dart';
 import '../controllers/orders_controller.dart';
 import '../controllers/products_controller.dart';
+import '../models/farm_model.dart';
 import '../models/produce_model.dart';
 import '../widgets/produce_photo.dart';
+import 'farm_public_profile_screen.dart';
 
 /// Produce detail screen — the destination for tapping a ProduceCard.
 ///
@@ -38,8 +41,8 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
 
   ProduceModel get _selected => _options[_selectedOptionIndex];
 
-  /// Step size for the +/- buttons.
-  double get _step => _selected.unit == 'kg' ? 5 : 1;
+  /// Step size for the +/- buttons — always exactly 1 unit.
+  double get _step => 1;
 
   double get _totalPrice => _selected.pricePerUnit * _quantity;
 
@@ -130,6 +133,23 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
     );
   }
 
+  Future<void> _viewFarmerProfile() async {
+    final farm = FarmModel(
+      id: _selected.farmerId,
+      name: '${_selected.farmName}\'s Farm',
+      location: _selected.location,
+      activeListings:
+          _options.where((p) => p.farmerId == _selected.farmerId).length,
+    );
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FarmPublicProfileScreen(farm: farm),
+      ),
+    );
+  }
+
   Future<void> _placeOrder() async {
     if (_quantity <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -200,6 +220,50 @@ class _ProduceDetailScreenState extends State<ProduceDetailScreen> {
                     ],
                     const SizedBox(height: 20),
                     _buildFarmerCard(),
+                    const SizedBox(height: 16),
+                    if (_farmerInfo != null) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: CustomButton(
+                              label: context.l10n.t('messageFarmer'),
+                              icon: Icons.chat_bubble_outline,
+                              onPressed: _isOpeningChat ? null : _messageFarmer,
+                              isLoading: _isOpeningChat,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: _isOpeningChat
+                                  ? null
+                                  : _viewFarmerProfile,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.primaryDark,
+                                side: const BorderSide(
+                                    color: AppColors.primaryDark),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                minimumSize: const Size.fromHeight(50),
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                      Icons.person_outline, size: 20),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                      DashboardProfileLocalizations.of(context)
+                                          .t('viewProfile')),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 24),
 
                     Text(
