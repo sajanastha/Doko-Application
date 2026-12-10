@@ -21,9 +21,14 @@ from chat.middleware import (  # noqa: E402
     JWTAuthMiddleware,
     OptionalOriginValidator,
 )
-from chat.routing import websocket_urlpatterns  # noqa: E402
+from chat.routing import websocket_urlpatterns as chat_websocket_urlpatterns  # noqa: E402
+from notifications.routing import (  # noqa: E402
+    websocket_urlpatterns as notification_websocket_urlpatterns,
+)
 
-websocket_application = JWTAuthMiddleware(URLRouter(websocket_urlpatterns))
+websocket_application = JWTAuthMiddleware(
+    URLRouter(chat_websocket_urlpatterns + notification_websocket_urlpatterns)
+)
 if settings.CHAT_ALLOWED_ORIGINS:
     websocket_application = OptionalOriginValidator(
         websocket_application,

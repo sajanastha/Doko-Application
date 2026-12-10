@@ -98,6 +98,14 @@ def mark_conversation_read(conversation, reader, broadcast=True):
                 now,
             )
 
+    from notifications.services import mark_chat_notifications_read
+
+    mark_chat_notifications_read(
+        conversation,
+        reader,
+        broadcast=broadcast,
+    )
+
     return message_ids, now
 
 

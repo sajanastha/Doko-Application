@@ -5,10 +5,13 @@ import api.models
 
 
 class Migration(migrations.Migration):
-    dependencies = [('api', '0003_userprofile_role_details')]
+    dependencies = [
+        ('api', '0003_userprofile_role_details'),
+        ('api', '0003_userprofile_cover_image_userprofile_profile_picture'),
+    ]
 
     operations = [
-        migrations.AddField(
+        migrations.AlterField(
             model_name='userprofile',
             name='cover_image',
             field=models.ImageField(

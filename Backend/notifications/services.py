@@ -56,6 +56,18 @@ def broadcast_unread(profile):
     _broadcast(profile, None)
 
 
+def mark_chat_notifications_read(conversation, recipient, broadcast=True):
+    now = timezone.now()
+    updated = Notification.objects.filter(
+        recipient=recipient,
+        conversation=conversation,
+        notification_type=NotificationType.CHAT_MESSAGE,
+        is_read=False,
+    ).update(is_read=True, read_at=now)
+    if updated and broadcast:
+        broadcast_unread(recipient)
+
+
 def notify(
     *,
     recipient,
