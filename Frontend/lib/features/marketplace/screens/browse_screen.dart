@@ -10,6 +10,7 @@ import '../controllers/products_controller.dart';
 import '../models/farm_model.dart';
 import '../widgets/produce_card.dart';
 import '../widgets/farm_card.dart';
+import 'farm_public_profile_screen.dart';
 import 'produce_detail_screen.dart';
 
 /// Data comes from the backend: the search box and the filter menu call
@@ -250,6 +251,12 @@ class _BrowseScreenState extends State<BrowseScreen> {
         separatorBuilder: (_, __) => const SizedBox(height: 14),
         itemBuilder: (context, i) => FarmCard(
           farm: farms[i],
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => FarmPublicProfileScreen(farm: farms[i]),
+            ),
+          ),
         ),
       ),
     );

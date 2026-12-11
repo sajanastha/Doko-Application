@@ -12,6 +12,7 @@ import '../models/farm_model.dart';
 /// Farms list.
 class FarmCard extends StatelessWidget {
   final FarmModel farm;
+  final VoidCallback? onTap;
   final double? width;
   final String? profilePictureUrl;
   final String? coverImageUrl;
@@ -19,6 +20,7 @@ class FarmCard extends StatelessWidget {
   const FarmCard({
     super.key,
     required this.farm,
+    this.onTap,
     this.width,
     this.profilePictureUrl,
     this.coverImageUrl,
@@ -29,6 +31,7 @@ class FarmCard extends StatelessWidget {
     return SizedBox(
       width: width,
       child: AppCard(
+        onTap: onTap,
         padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

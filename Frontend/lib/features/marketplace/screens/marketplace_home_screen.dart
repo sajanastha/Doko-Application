@@ -28,6 +28,7 @@ import '../widgets/produce_card.dart';
 import '../widgets/farm_card.dart';
 import '../widgets/business_profile_view.dart';
 import 'browse_screen.dart';
+import 'farm_public_profile_screen.dart';
 import 'produce_detail_screen.dart';
 
 class MarketplaceHomeScreen extends StatefulWidget {
@@ -529,6 +530,12 @@ class _MarketplaceHomeContentState extends State<_MarketplaceHomeContent> {
             width: 200,
             profilePictureUrl: images?.profilePictureUrl,
             coverImageUrl: images?.coverImageUrl,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => FarmPublicProfileScreen(farm: farm),
+              ),
+            ),
           );
         },
       ),
