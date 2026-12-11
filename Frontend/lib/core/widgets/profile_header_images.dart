@@ -52,12 +52,6 @@ class _ProfileHeaderImagesState extends State<ProfileHeaderImages> {
   final ImagePicker _picker = ImagePicker();
   bool _busy = false;
 
-  // Track previous URLs to add cache-busting only when an image actually
-  // changes. Flutter's Image.network caches by URL; if the backend reuses the
-  // same URL for a replaced image, the cached (old) image would be shown.
-  String? _previousAvatarUrl;
-  String? _previousCoverUrl;
-
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
@@ -69,12 +63,13 @@ class _ProfileHeaderImagesState extends State<ProfileHeaderImages> {
     final busy = _busy || auth.isUploadingImage;
     final place = (widget.place ?? '').trim();
 
-    // Cache-bust when a URL changes so the newly uploaded image is loaded
-    // immediately instead of a stale cached copy.
-    final avatarSource = _cacheBusted(avatarUrl, _previousAvatarUrl);
-    final coverSource = _cacheBusted(coverUrl, _previousCoverUrl);
-    _previousAvatarUrl = avatarUrl;
-    _previousCoverUrl = coverUrl;
+    // Always cache-bust profile/cover images so a freshly uploaded image is
+    // loaded immediately instead of a stale cached copy. Flutter's
+    // Image.network caches by URL; when the backend overwrites an image file
+    // at the same URL, the URL string is unchanged and the cache would serve
+    // the old image without this.
+    final avatarSource = _cacheBusted(avatarUrl);
+    final coverSource = _cacheBusted(coverUrl);
 
     return SizedBox(
       height: totalHeight,
@@ -444,14 +439,14 @@ class _ProfileHeaderImagesState extends State<ProfileHeaderImages> {
     return trimmed;
   }
 
-  /// Returns [url] with a cache-busting query parameter when it differs from
-  /// [previousUrl]. This forces Flutter's Image.network to load the new image
-  /// instead of showing a stale cached copy when the backend reuses the same
-  //  URL for a replaced image file.
-  String? _cacheBusted(String? url, String? previousUrl) {
-    if (url == null || url == previousUrl) return url;
+  /// Returns [url] with a cache-busting query parameter so Flutter's
+  //  Image.network loads the latest image from the backend instead of a
+  //  stale cached copy. Called on every build so that overwritten image files
+  //  at the same URL are fetched fresh.
+  String? _cacheBusted(String? url) {
+    if (url == null || url.isEmpty) return url;
     final separator = url.contains('?') ? '&' : '?';
-    return '$url$separator=t=${DateTime.now().millisecondsSinceEpoch}';
+    return '$url$separator?t=${DateTime.now().millisecondsSinceEpoch}';
   }
 }
 

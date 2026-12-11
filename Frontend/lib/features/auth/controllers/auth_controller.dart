@@ -254,7 +254,8 @@ class AuthController extends ChangeNotifier {
   Future<bool> updateProfile(Map<String, dynamic> changes) async {
     errorMessage = null;
     try {
-      profile = await _api.updateProfile(changes);
+      final updated = await _api.updateProfile(changes);
+      profile = {...profile ?? {}, ...updated};
       notifyListeners();
       return true;
     } on ApiException catch (e) {
@@ -283,11 +284,12 @@ class AuthController extends ChangeNotifier {
     errorMessage = null;
     notifyListeners();
     try {
-      profile = await _api.uploadProfileImage(
+      final updated = await _api.uploadProfileImage(
         fieldName: apiField,
         imageBytes: bytes,
         filename: filename,
       );
+      profile = {...profile ?? {}, ...updated};
       return true;
     } on ApiException catch (e) {
       errorMessage = e.message;
@@ -313,7 +315,8 @@ class AuthController extends ChangeNotifier {
     errorMessage = null;
     notifyListeners();
     try {
-      profile = await _api.removeProfileImage(apiField);
+      final updated = await _api.removeProfileImage(apiField);
+      profile = {...profile ?? {}, ...updated};
       return true;
     } on ApiException catch (e) {
       errorMessage = e.message;

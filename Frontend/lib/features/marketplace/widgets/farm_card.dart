@@ -12,8 +12,6 @@ import '../models/farm_model.dart';
 /// Farms list.
 class FarmCard extends StatelessWidget {
   final FarmModel farm;
-  final VoidCallback? onTap;
-  final VoidCallback? onChat;
   final double? width;
   final String? profilePictureUrl;
   final String? coverImageUrl;
@@ -21,8 +19,6 @@ class FarmCard extends StatelessWidget {
   const FarmCard({
     super.key,
     required this.farm,
-    this.onTap,
-    this.onChat,
     this.width,
     this.profilePictureUrl,
     this.coverImageUrl,
@@ -33,7 +29,6 @@ class FarmCard extends StatelessWidget {
     return SizedBox(
       width: width,
       child: AppCard(
-        onTap: onTap,
         padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,16 +130,6 @@ class FarmCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (onChat != null)
-                  Material(
-                    color: AppColors.surface.withValues(alpha: 0.94),
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      tooltip: context.l10n.t('chat'),
-                      icon: const Icon(Icons.chat_bubble_outline, size: 20),
-                      onPressed: onChat,
-                    ),
-                  ),
               ],
             ),
             const SizedBox(height: 6),

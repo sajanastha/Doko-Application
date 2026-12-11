@@ -15,7 +15,6 @@ import '../../../l10n/app_localizations.dart';
 import '../../../core/services/api_service.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../chat/controllers/conversations_controller.dart';
-import '../../chat/screens/chat_screen.dart';
 import '../../chat/screens/messages_screen.dart';
 import '../../notifications/controllers/notification_controller.dart';
 import '../../notifications/screens/notification_screen.dart';
@@ -29,7 +28,6 @@ import '../widgets/produce_card.dart';
 import '../widgets/farm_card.dart';
 import '../widgets/business_profile_view.dart';
 import 'browse_screen.dart';
-import 'farm_public_profile_screen.dart';
 import 'produce_detail_screen.dart';
 
 class MarketplaceHomeScreen extends StatefulWidget {
@@ -531,43 +529,9 @@ class _MarketplaceHomeContentState extends State<_MarketplaceHomeContent> {
             width: 200,
             profilePictureUrl: images?.profilePictureUrl,
             coverImageUrl: images?.coverImageUrl,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => FarmPublicProfileScreen(farm: farm),
-              ),
-            ),
-            onChat: () => _openFarmerChat(context, farm),
           );
         },
       ),
-    );
-  }
-
-  Future<void> _openFarmerChat(BuildContext context, FarmModel farm) async {
-    final currentProfileId = context.read<AuthController>().profileId;
-    if (currentProfileId == null) return;
-    final participantId = int.tryParse(farm.id);
-    if (participantId == null) return;
-    final conversations = context.read<ConversationsController>();
-    final conversation = await conversations.openGeneralConversation(
-      participantId: participantId,
-      currentProfileId: currentProfileId,
-    );
-    if (!context.mounted) return;
-    if (conversation == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            conversations.actionError ?? context.l10n.t('couldNotStartConversation'),
-          ),
-        ),
-      );
-      return;
-    }
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => ChatScreen(conversation: conversation)),
     );
   }
 }

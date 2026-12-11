@@ -10,11 +10,7 @@ import '../controllers/products_controller.dart';
 import '../models/farm_model.dart';
 import '../widgets/produce_card.dart';
 import '../widgets/farm_card.dart';
-import 'farm_public_profile_screen.dart';
 import 'produce_detail_screen.dart';
-import '../../auth/controllers/auth_controller.dart';
-import '../../chat/controllers/conversations_controller.dart';
-import '../../chat/screens/chat_screen.dart';
 
 /// Data comes from the backend: the search box and the filter menu call
 /// GET /api/marketplace/products/ with `search` and `category`.
@@ -254,42 +250,8 @@ class _BrowseScreenState extends State<BrowseScreen> {
         separatorBuilder: (_, __) => const SizedBox(height: 14),
         itemBuilder: (context, i) => FarmCard(
           farm: farms[i],
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => FarmPublicProfileScreen(farm: farms[i]),
-            ),
-          ),
-          onChat: () => _openFarmerChat(context, farms[i]),
         ),
       ),
-    );
-  }
-
-  Future<void> _openFarmerChat(BuildContext context, FarmModel farm) async {
-    final currentProfileId = context.read<AuthController>().profileId;
-    if (currentProfileId == null) return;
-    final participantId = int.tryParse(farm.id);
-    if (participantId == null) return;
-    final conversations = context.read<ConversationsController>();
-    final conversation = await conversations.openGeneralConversation(
-      participantId: participantId,
-      currentProfileId: currentProfileId,
-    );
-    if (!context.mounted) return;
-    if (conversation == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            conversations.actionError ?? context.l10n.t('couldNotStartConversation'),
-          ),
-        ),
-      );
-      return;
-    }
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => ChatScreen(conversation: conversation)),
     );
   }
 }
